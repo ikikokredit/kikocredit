@@ -1,7 +1,7 @@
 // ============================================================================
 //  Даватели на потрошувачки кредити во Македонија — единствен извор на податоци
 // ----------------------------------------------------------------------------
-//  Последна проверка: 30.11.2026 (постапка: CLAUDE.md → „проверка/ажурирање на условите")
+//  Последна проверка: 07.12.2026 (постапка: CLAUDE.md → „проверка/ажурирање на условите")
 //
 //  Полиња:
 //    id            – стабилен идентификатор (не се менува; се користи во статистиката)
@@ -22,8 +22,8 @@
 //    internalNote  – (опционално) работна забелешка, НЕ се прикажува никаде
 // ============================================================================
 
-export const DATA_UPDATED = '2026-11-30';
-export const DATA_UPDATED_LABEL = 'Ноември 2026';
+export const DATA_UPDATED = '2026-12-07';
+export const DATA_UPDATED_LABEL = 'Декември 2026';
 
 // Законски максимум на вкупните трошоци што го наведуваат самите друштва: 60 %.
 export const SVT_LEGAL_MAX = 60;
@@ -41,7 +41,7 @@ export const financialInstitutions = [
     minAmount: 6000, maxAmount: 500000, minMonths: 2, maxMonths: 60,
     interestRate: 12.25, svt: 32.71, svtVerified: true,
     applyUrl: 'https://iute.mk/cash-kredit/', website: 'iute.mk', phone: '13333',
-    verifiedAt: '2026-11-30', source: 'https://iute.mk/cash-kredit/',
+    verifiedAt: '2026-12-07', source: 'https://iute.mk/cash-kredit/',
     notes: 'Нови клиенти до 500.000, повторни до 1.000.000. Реп. пример: 60.000 ден. / 18 мес. → рата 4.139, надомест за одобрување 14.487, вкупно 74.487; СВТ 32,71 %. За нови клиенти постои и прв кредит до 50.000 ден. со 0 % трошоци.',
     internalNote: 'Ценовник: https://iute.mk/en/pricelist/ (30.11.2026: 6.000–500.000 нови / до 1.000.000 повторни, 2–60 мес., 12,25 %; порано 300.000/600.000). Калкулаторот оди до 1.000.000.',
   },
@@ -58,7 +58,7 @@ export const financialInstitutions = [
     minAmount: 10000, maxAmount: 300000, minMonths: 6, maxMonths: 48,
     interestRate: 9.0, svt: 40.0, svtVerified: false,
     applyUrl: 'https://solidus.mk/Apply', website: 'solidus.mk', phone: '071231202',
-    verifiedAt: '2026-11-30', source: 'https://solidus.mk/PotrosuvackiKredit',
+    verifiedAt: '2026-12-07', source: 'https://solidus.mk/PotrosuvackiKredit',
     notes: 'Потрошувачки кредит од 10.000 до 300.000 ден., рок од 6 до 48 месеци. Каматата и СВТ не се објавени на сајтот — прикажаната СВТ е последната позната вредност. Еднократен надомест за обработка 5 % (тарифник).',
     internalNote: 'Други страници на сајтот (Crediting, meta) уште пишуваат „до 180.000". Старата /apliciraj/ е празна страница.',
   },
@@ -67,7 +67,7 @@ export const financialInstitutions = [
     minAmount: 6000, maxAmount: 300000, minMonths: 2, maxMonths: 30,
     interestRate: 9.0, svt: 45.0, svtVerified: false,
     applyUrl: 'https://krediti.com.mk/', website: 'krediti.com.mk', phone: '15007',
-    verifiedAt: '2026-11-30', source: 'https://krediti.com.mk',
+    verifiedAt: '2026-12-07', source: 'https://krediti.com.mk',
     notes: 'Кредити од 6.000 до 300.000 ден. Рок за потрошувачкиот кредит и СВТ не се објавени — прикажаните вредности се приближни. Надомест за одобрување 0–13 % според кредитот.',
     internalNote: 'Страницата „услови при аплицирање" наведува 100–30.000 EUR и 2–240 мес. (веројатно сите производи) — макс. рок за рачна проверка.',
   },
@@ -76,24 +76,24 @@ export const financialInstitutions = [
     minAmount: 15000, maxAmount: 120000, minMonths: 1, maxMonths: 24,
     interestRate: 9.0, svt: 48.0, svtVerified: false,
     applyUrl: 'https://onefinance.mk/', website: 'onefinance.mk', phone: '022720072',
-    verifiedAt: '2026-11-30', source: 'https://onefinance.mk',
+    verifiedAt: '2026-12-07', source: 'https://onefinance.mk',
     notes: 'Кредити од 15.000 до 120.000 ден., рок од 1 до 24 месеци. СВТ не е објавена; месечен надомест за издавање и администрирање 4,5 % од главнината (тарифник). Апликацијата е на почетната страница.',
   },
   {
     id: 6, slug: 'moneymax', active: true, type: 'finance', name: 'MoneyMAX (Монимакс)', logo: '💰',
-    minAmount: null, maxAmount: 250000, minMonths: 1, maxMonths: 30,
-    interestRate: 2.0, svt: 50.0, svtVerified: false,
+    minAmount: 10000, maxAmount: 250000, minMonths: 4, maxMonths: 30,
+    interestRate: 2.0, svt: 57.54, svtVerified: true,
     applyUrl: 'https://moneymax.mk/', website: 'moneymax.mk', phone: '046230233',
-    verifiedAt: '2026-11-30', source: 'https://moneymax.mk',
-    notes: 'ФД Монимакс Финансиско ДООЕЛ Охрид. Брзи кредити до 250.000 ден. со рок до 30 месеци. Тарифник за договори од 25.11.2026 (производ „ГОЛДЕН 2027“): договорна камата 2 % годишно, еднократен надомест 6–9,9 % и месечен надомест 0–1,6 % според износот, опционална брза обработка 30–35 %. СВТ не е објавена — прикажана е последната позната вредност.',
-    internalNote: '19.10.2026: сајтот е JS — читливи само „до 250.000" и „до 30 месеци". 30.11.2026: тарифник https://www.moneymax.mk/tarifnik (опсези од 10.000, 4–30 рати); камата 10 → 2 %. СВТ 50 % е стара проценка — со новите надоместоци може да е друга; рачна проверка.',
+    verifiedAt: '2026-12-07', source: 'https://www.moneymax.mk/loans/01997af5-49f6-7236-87a4-ceeaa74e53de/potrosuvacki-kredit',
+    notes: 'ФД Монимакс Финансиско ДООЕЛ Охрид. Потрошувачки кредит од 10.000 до 250.000 ден., од 4 до 30 месечни рати според износот; договорна камата 2 % годишно (фиксна). Реп. пример: 30.000 ден. / 12 мес. без брза обработка → рата 2.959, еднократен надомест 1.980 (се одбива од исплатата) + месечни трошоци 432, вкупно за враќање 35.508; СВТ 57,54 %. Опционалната брза обработка (според тарифникот) дополнително ги зголемува трошоците.',
+    internalNote: '19.10.2026: сајтот е JS — читливи само „до 250.000" и „до 30 месеци". 30.11.2026: тарифник https://www.moneymax.mk/tarifnik (опсези од 10.000, 4–30 рати); камата 10 → 2 %. 07.12.2026: страницата на производот објавува реп. пример со СВТ 57,54 % → svt 50 (проценка) → 57,54, svtVerified: true; мин. 10.000, 4–30 рати.',
   },
   {
     id: 7, slug: 'moj-kredit', active: true, type: 'finance', name: 'Мој Кредит', logo: '🏠',
     minAmount: 3000, maxAmount: 250000, minMonths: 2, maxMonths: 120,
     interestRate: 9.0, svt: 52.0, svtVerified: false,
     applyUrl: 'https://www.mojkredit.mk/#loan-calculator', website: 'mojkredit.mk', phone: '023223309',
-    verifiedAt: '2026-11-30', source: 'https://www.mojkredit.mk/',
+    verifiedAt: '2026-12-07', source: 'https://www.mojkredit.mk/',
     notes: 'СВТ не е објавена; тарифникот содржи само надоместоци за доцнење.',
   },
   {
@@ -101,7 +101,7 @@ export const financialInstitutions = [
     minAmount: 7000, maxAmount: 120000, minMonths: 1, maxMonths: 24,
     interestRate: 9.0, svt: 54.0, svtVerified: false,
     applyUrl: 'https://www.kredokard.mk/#apliciraj', website: 'kredokard.mk', phone: '023243003',
-    verifiedAt: '2026-11-30', source: 'https://www.kredokard.mk/opsti-uslovi',
+    verifiedAt: '2026-12-07', source: 'https://www.kredokard.mk/opsti-uslovi',
     notes: 'Кредити од 7.000 до 120.000 ден. Рокот и СВТ не се објавени („се утврдуваат во договорот") — прикажани се приближни вредности. Еднократна провизија за одобрување 5–10 %.',
   },
   {
@@ -126,7 +126,7 @@ export const financialInstitutions = [
     minAmount: 5000, maxAmount: 150000, minMonths: 3, maxMonths: 16,
     interestRate: 36.0, svt: 57.0, svtVerified: true,
     applyUrl: 'https://fixcredit.mk/#calculator', website: 'fixcredit.mk', phone: '025120002',
-    verifiedAt: '2026-11-30', source: 'https://fixcredit.mk',
+    verifiedAt: '2026-12-07', source: 'https://fixcredit.mk',
     notes: 'Реп. пример: 10.000 ден. / 3 мес. → камата 828 + адм. трошок 800 = 11.628; СВТ 57 %. Сајтот нуди и прв кредит со 0 % камата (условите не се наведени).',
     internalNote: 'Номиналната стапка (поранешни „3 % месечно") веќе не е објавена. Рок: картичка 3–16 мес., калкулатор 3–24 мес. — задржано 16.',
   },
@@ -144,7 +144,7 @@ export const financialInstitutions = [
     minAmount: 5000, maxAmount: 150000, minMonths: 1, maxMonths: 12,
     interestRate: 12.0, svt: 60.0, svtVerified: false,
     applyUrl: 'https://mcash.mk/krediti/kredit-na-rati', website: 'mcash.mk', phone: '025115000',
-    verifiedAt: '2026-11-30', source: 'https://mcash.mk/tarifa',
+    verifiedAt: '2026-12-07', source: 'https://mcash.mk/tarifa',
     notes: 'Камата 12 % + опционална „експресна обработка" 18–60 % од главнината според производот (тарифа од 06.10.2026); вкупните надоместоци не надминуваат 60 % од кредитот. СВТ не е објавена — прикажан е законскиот максимум.',
   },
   {
@@ -152,7 +152,7 @@ export const financialInstitutions = [
     minAmount: 3000, maxAmount: 200000, minMonths: 1, maxMonths: 36,
     interestRate: 9.0, svt: 60.0, svtVerified: true,
     applyUrl: 'https://credissimo.mk/', website: 'credissimo.mk', phone: '15020',
-    verifiedAt: '2026-11-30', source: 'https://credissimo.mk/mk/plus',
+    verifiedAt: '2026-12-07', source: 'https://credissimo.mk/mk/plus',
     notes: '„Credissimo плус": од 6.000 до 200.000 ден., на рати од 3 до 36 месеци. Реп. пример: 30.000 / 6 мес., 9 % фиксна → рата 5.715, камата 792 + трошоци 3.498 = 34.290; СВТ макс. 60 %. Првиот кредит (за нови клиенти, до 30.000 / 3 мес.) е бескаматен ако се врати во грејс-периодот.',
   },
   {
@@ -168,7 +168,7 @@ export const financialInstitutions = [
     minAmount: 5000, maxAmount: 50000, minMonths: 3, maxMonths: 24,
     interestRate: 23.0, svt: 48.2, svtVerified: true,
     applyUrl: 'https://easyfinance.mk/', website: 'easyfinance.mk', phone: '023113333',
-    verifiedAt: '2026-11-30', source: 'https://easyfinance.mk/',
+    verifiedAt: '2026-12-07', source: 'https://easyfinance.mk/',
     notes: 'Реп. пример: 20.000 / 12 мес. → рата 2.050, камата 4.600, СВТ 48,20 %. Мин. и макс. износ не се објавени.',
     internalNote: 'Тарифникот е .docx — не е прочитан. Калкулаторот нуди 3 и 24 мес.',
   },
@@ -179,7 +179,7 @@ export const financialInstitutions = [
     minAmount: 10000, maxAmount: 2600000, minMonths: 12, maxMonths: 95,
     interestRate: 4.9, svt: 5.42, svtVerified: true,
     applyUrl: 'https://www.kb.mk/online-kredit.nspx', website: 'kb.mk', phone: '023296800',
-    verifiedAt: '2026-11-30', source: 'https://www.kb.mk/potrosuvacki-2600000.nspx',
+    verifiedAt: '2026-12-07', source: 'https://www.kb.mk/potrosuvacki-2600000.nspx',
     notes: 'Потрошувачки кредит до 2.600.000 ден.: 4,9 % фиксна првите 3 г., потоа 5,9 % променлива. Реп. пример: 2.600.000 / 95 мес. → рата 33.078 (со фиксна), вкупно 3.197.475; СВТ 5,42 %. Трошоци: 2.000 (одобрување) + 300 (апликација) + меница 500. Услов: плата на сметка во банката; до 500.000 за вработени на определено (со жирант). Банката нуди и онлајн аплицирање (мБанка + OneID).',
     internalNote: '09.11.2026: стапки/СВТ од страницата „Потрошувачки кредит до 2.600.000“ (порано 5,1 % / СВТ 5,53 % од online-kredit, која сè уште се вчитува со JS и не е прочитана). Мин. износ 10.000 и рок 12–95 не се наведени на новиот извор — задржани.',
   },
@@ -197,7 +197,7 @@ export const financialInstitutions = [
     minAmount: null, maxAmount: 600000, minMonths: 1, maxMonths: 60,
     interestRate: 9.3, svt: 10.2, svtVerified: true,
     applyUrl: 'https://www.nlb.mk/fizicki-lica/krediti/potrosuvacki-krediti/potrosuvacki-kredit', website: 'nlb.mk', phone: '0215600',
-    verifiedAt: '2026-11-30', source: 'https://www.nlb.mk/fizicki-lica/krediti/potrosuvacki-krediti/potrosuvacki-kredit',
+    verifiedAt: '2026-12-07', source: 'https://www.nlb.mk/fizicki-lica/krediti/potrosuvacki-krediti/potrosuvacki-kredit',
     notes: 'Реп. пример: 600.000 / 60 мес., 9,30 % фиксна, СВТ 10,20 %, ануитет 12.484, вкупно 758.954. Трошоци: 4.000 + 700 (плата во НЛБ) / 900 (останати) + полиса 1.000/год. За приматели и неприматели на плата.',
   },
   {
@@ -213,7 +213,7 @@ export const financialInstitutions = [
     minAmount: null, maxAmount: 2400000, minMonths: 1, maxMonths: 95,
     interestRate: 5.1, svt: 6.16, svtVerified: true,
     applyUrl: 'https://www.sparkasse.mk/mk/forms/online-application', website: 'sparkasse.mk', phone: '023200500',
-    verifiedAt: '2026-11-30', source: 'https://www.sparkasse.mk/mk/private-clients/krediti/s-plus-potroshuvachki-kredit-so-zivotno-osiguruvanje/s-plus-potroshuvachki-kredit',
+    verifiedAt: '2026-12-07', source: 'https://www.sparkasse.mk/mk/private-clients/krediti/s-plus-potroshuvachki-kredit-so-zivotno-osiguruvanje/s-plus-potroshuvachki-kredit',
     notes: 'S Plus: фиксна од 5,1 % за целиот период (со пакет-понуда), реп. пример 2.400.000 / 95 мес. со животно осигурување → СВТ 6,16 %.',
   },
   {
@@ -230,7 +230,7 @@ export const financialInstitutions = [
     minAmount: null, maxAmount: 2000000, minMonths: 1, maxMonths: 95,
     interestRate: 4.8, svt: 5.47, svtVerified: true,
     applyUrl: 'https://unibank.mk/mk-MK/pocetna/fizicki-lica/krediti.nspx', website: 'unibank.mk', phone: '023111111',
-    verifiedAt: '2026-11-30', source: 'https://unibank.mk/mk-MK/pocetna/fizicki-lica/krediti.nspx',
+    verifiedAt: '2026-12-07', source: 'https://unibank.mk/mk-MK/pocetna/fizicki-lica/krediti.nspx',
     notes: 'Фиксна за целиот период од 4,8 % без ризико осигурување (СВТ од 5,468 % за потрошувачкиот кредит, 5,526 % за ONLINE кредитот) или од 4,3 % со осигурување (СВТ 5,703 % / 5,557 %). Надомест за одобрување 2,0–2,5 % (ONLINE 1,5–2,5 %). Рок до 95 месеци, без жиранти до 2.000.000.',
   },
   {
@@ -238,16 +238,16 @@ export const financialInstitutions = [
     minAmount: 20000, maxAmount: 1200000, minMonths: 12, maxMonths: 84,
     interestRate: 5.2, svt: 6.86, svtVerified: true,
     applyUrl: 'https://www.ttk.com.mk/Web/%D0%A4%D0%98%D0%97%D0%98%D0%A7%D0%9A%D0%98_%D0%9B%D0%98%D0%A6%D0%90/%D0%9A%D1%80%D0%B5%D0%B4%D0%B8%D1%82%D0%B8/%D0%9A%D1%80%D0%B5%D0%B4%D0%B8%D1%82%D0%B8_%D0%B1%D0%B5%D0%B7_%D1%80%D0%B8%D0%B7%D0%B8%D0%BA%D0%BE_%D0%B6%D0%B8%D0%B2%D0%BE%D1%82%D0%BD%D0%BE_%D0%BE%D1%81%D0%B8%D0%B3%D1%83%D1%80%D1%83%D0%B2%D0%B0%D1%9A%D0%B5/%D0%A1%D0%9C%D0%90%D0%A0%D0%A2_%D0%BF%D0%BE%D1%82%D1%80%D0%BE%D1%88%D1%83%D0%B2%D0%B0%D1%87%D0%BA%D0%B8_%D0%BA%D1%80%D0%B5%D0%B4%D0%B8%D1%82.aspx', website: 'ttk.com.mk', phone: '023247000',
-    verifiedAt: '2026-09-20', source: 'https://www.ttk.com.mk/',
+    verifiedAt: '2026-12-07', source: 'https://www.ttk.com.mk/Web/%D0%A4%D0%98%D0%97%D0%98%D0%A7%D0%9A%D0%98_%D0%9B%D0%98%D0%A6%D0%90/%D0%9A%D1%80%D0%B5%D0%B4%D0%B8%D1%82%D0%B8/%D0%9A%D1%80%D0%B5%D0%B4%D0%B8%D1%82%D0%B8_%D0%B1%D0%B5%D0%B7_%D1%80%D0%B8%D0%B7%D0%B8%D0%BA%D0%BE_%D0%B6%D0%B8%D0%B2%D0%BE%D1%82%D0%BD%D0%BE_%D0%BE%D1%81%D0%B8%D0%B3%D1%83%D1%80%D1%83%D0%B2%D0%B0%D1%9A%D0%B5/%D0%A1%D0%9C%D0%90%D0%A0%D0%A2_%D0%BF%D0%BE%D1%82%D1%80%D0%BE%D1%88%D1%83%D0%B2%D0%B0%D1%87%D0%BA%D0%B8_%D0%BA%D1%80%D0%B5%D0%B4%D0%B8%D1%82.aspx',
     notes: 'СМАРТ потрошувачки кредит: 5,20 % фиксна првите 2 г., потоа 7,85 % променлива; реп. пример 400.000 / 60 мес. → СВТ 6,86 %. Трошоци: 600 + 1 % (2.000–4.000) + меница 500. Услов: плата/пензија преку ТТК.',
-    internalNote: '19.10.2026: страницата не дава услови на автоматско читање (JS) — рачна проверка.',
+    internalNote: '19.10.2026: страницата не даваше услови на автоматско читање (JS). 07.12.2026: условите и реп. пример (од 1.7.2026) прочитани од страницата на СМАРТ кредитот — без промена; надоместот за одобрување 1 % е промотивен до 31.1.2027.',
   },
   {
     id: 25, slug: 'centralna-kooperativna-banka', active: true, type: 'bank', name: 'Централна кооперативна банка', logo: '🟩',
     minAmount: null, maxAmount: 1500000, minMonths: 1, maxMonths: 95,
     interestRate: 5.9, svt: 7.16, svtVerified: true,
     applyUrl: 'https://www.ccbank.mk/AplikacijaZaKredit.aspx', website: 'ccbank.mk', phone: '023249300',
-    verifiedAt: '2026-11-30', source: 'https://www.ccbank.mk/стандарден_потрошувачки_кредит.aspx',
+    verifiedAt: '2026-12-07', source: 'https://www.ccbank.mk/стандарден_потрошувачки_кредит.aspx',
     notes: 'Стандарден потрошувачки кредит до 95 мес.: за вработени во фирми од листата на банката 5,90 % фиксна првата година, потоа 6,90 % променлива — реп. пример 600.000 / 95 мес. → СВТ 7,16 % (промотивно 5,00 % / 5,40 %, СВТ 5,67 %). За останати 6,10 % / 7,25 % (промотивно 5,80 % / 6,00 %). Надомест за документација 1.500 ден. + административен според изложеноста (0 до 400.000). До 1.000.000 за клиенти надвор од листата.',
   },
   {
@@ -263,7 +263,7 @@ export const financialInstitutions = [
     minAmount: null, maxAmount: 2000000, minMonths: 1, maxMonths: 84,
     interestRate: 5.5, svt: 5.5, svtVerified: false,
     applyUrl: 'https://mbank.mk/loans', website: 'mbank.mk', phone: '023102462',
-    verifiedAt: '2026-11-30', source: 'https://mbank.mk/loans',
+    verifiedAt: '2026-12-07', source: 'https://mbank.mk/loans',
     notes: '5,5 % фиксна за целиот период (МКД и ЕУР); СВТ и надоместоци не се објавени — прикажана е номиналната стапка. До 900.000 без нотар, жиранти и кокредитобарател.',
   },
   {
@@ -291,7 +291,7 @@ export const financialInstitutions = [
     minAmount: null, maxAmount: 1500000, minMonths: 1, maxMonths: 132,
     interestRate: 5.7, svt: 10.79, svtVerified: true,
     applyUrl: 'https://moznosti.com.mk/oficijalno-online-baranje/', website: 'moznosti.com.mk', phone: '023401060',
-    verifiedAt: '2026-11-30', source: 'https://moznosti.com.mk/credit/potrosuvacki-kredit-mkd/',
+    verifiedAt: '2026-12-07', source: 'https://moznosti.com.mk/credit/potrosuvacki-kredit-mkd/',
     notes: 'Потрошувачки кредит до 1.500.000 ден. и до 132 месеци: 5,7 % фиксна + надомест 1,5 % + провизија за управување 0,206–0,400 % месечно; реп. пример 240.000 / 95 мес. → рата 3.639, вкупно 350.911, СВТ 10,788 %. Целна група: вработени во АД, буџет, ЈП и прифатливи ДОО/ДООЕЛ.',
   },
 ];
