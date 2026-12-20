@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { activeInstitutions, DATA_UPDATED_LABEL, typeLabel } from './institutions.js';
 import { calculateLoan, formatMKD, formatPct } from './loan.js';
-import { CONTACT } from './contact.js';
+import { CONTACT, SOCIAL } from './contact.js';
 import StatsView from './StatsView.jsx';
 import { FEATURED_GUIDES } from './featuredGuides.js';
 import { BRAND, mascotImg, wordmarkSvg, ICONS } from './brand.js';
@@ -72,7 +72,8 @@ const TRUST = [
 ];
 
 const HOW = [
-  { title: 'Внеси износ и рата', text: 'Колку ти треба и колку можеш да плаќаш месечно.' },
+  // „кредитниот калкулатор“: проба од 20.12.2026 — зборот „калкулатор“ дотогаш го немаше на почетната
+  { title: 'Внеси износ и рата', text: 'Во кредитниот калкулатор внеси колку ти треба и колку можеш да плаќаш месечно.' },
   { title: 'Спореди ги понудите', text: 'Број на рати, СВТ и вкупно за враќање кај секој давател.' },
   { title: 'Аплицирај кај давателот', text: 'Те водиме на неговата страница; кредитот го склучуваш директно со него.' },
 ];
@@ -373,6 +374,13 @@ const CustomerView = ({ onAdminClick }) => {
         </p>
         <p style={styles.footerContact}>
           Контакт: {CONTACT.name} · <a href={`mailto:${CONTACT.email}`} style={styles.footerLink}>{CONTACT.email}</a>
+        </p>
+        <p style={styles.footerContact}>
+          <a href="/za-nas/" style={styles.footerLink}>За KikoCredit</a>
+          {' · '}
+          <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer" style={styles.footerLink}>Facebook</a>
+          {' · '}
+          <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer" style={styles.footerLink}>Instagram</a>
         </p>
       </footer>
       </div>
