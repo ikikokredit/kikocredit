@@ -1,0 +1,94 @@
+{
+ "about": "Мерење на празничната кампања „Прво спореди“ (рилс секој ден, 20.12.2026–09.01.2027; сите водат кон калкулаторот). Извор: Google Analytics (property 517969919) преку Supermetrics. Посетите се само од Северна Македонија. Го дополнуваат проверките на 25.12.2026, 30.12.2026 и 10.01.2027.",
+ "baseline": {
+  "period": [
+   "2026-12-06",
+   "2026-12-19"
+  ],
+  "days": 14,
+  "mk_sessions": 83,
+  "mk_sessions_per_day": 5.9,
+  "mk_sessions_by_source": {
+   "google / organic": 61,
+   "chatgpt.com / ai-assistant": 9,
+   "(direct) / (none)": 8,
+   "lm.facebook.com / referral": 2,
+   "bing / organic": 1,
+   "m.facebook.com / referral": 1,
+   "(not set)": 1
+  },
+  "mk_sessions_facebook_instagram": 3,
+  "apply_clicks": 23,
+  "apply_clicks_per_day": 1.6,
+  "apply_clicks_by_source": {
+   "google / organic": 12,
+   "(direct) / (none)": 9,
+   "chatgpt.com / ai-assistant": 2
+  },
+  "note": "Прочитано на 20.12.2026. Кликовите на „Аплицирај“ (GA настан apply_click) се од сите земји и се само збир за периодот; по денови да се дополнат на 25.12. Посетите што слетале на калкулаторот (landingPage „/“) за овој период не се прочитани; на 25.12 да се прочитаат за деновите што уште се во последните 14 дена."
+ },
+ "daily_mk_sessions": {
+  "2026-12-06": {
+   "(direct) / (none)": 1,
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 2
+  },
+  "2026-12-07": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 1
+  },
+  "2026-12-08": {
+   "(direct) / (none)": 1,
+   "google / organic": 2
+  },
+  "2026-12-09": {
+   "(direct) / (none)": 2,
+   "google / organic": 6,
+   "lm.facebook.com / referral": 1
+  },
+  "2026-12-10": {
+   "(direct) / (none)": 2,
+   "google / organic": 7
+  },
+  "2026-12-11": {
+   "google / organic": 6
+  },
+  "2026-12-12": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 5
+  },
+  "2026-12-13": {
+   "google / organic": 2,
+   "lm.facebook.com / referral": 1
+  },
+  "2026-12-14": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 8
+  },
+  "2026-12-15": {
+   "chatgpt.com / ai-assistant": 2,
+   "google / organic": 6
+  },
+  "2026-12-16": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 7
+  },
+  "2026-12-17": {
+   "(direct) / (none)": 2,
+   "bing / organic": 1,
+   "google / organic": 3,
+   "m.facebook.com / referral": 1
+  },
+  "2026-12-18": {
+   "chatgpt.com / ai-assistant": 2,
+   "google / organic": 4
+  },
+  "2026-12-19": {
+   "(not set)": 1,
+   "google / organic": 2
+  }
+ },
+ "daily_mk_sessions_calculator": {},
+ "daily_apply_clicks": {},
+ "checks": []
+}
