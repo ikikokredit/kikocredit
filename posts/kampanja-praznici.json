@@ -1,0 +1,208 @@
+[
+ {
+  "date": "2026-12-21",
+  "time": "19:00",
+  "file": "2026-12-21-reel-01-ti-trebaat-pari",
+  "theme": "Ти требаат пари? Прво спореди.",
+  "url": "https://kikocredit.com/",
+  "hook": [
+   "Ти требаат",
+   "[пари?]"
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-21-reel-01-ti-trebaat-pari.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-21-reel-01-ti-trebaat-pari.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Ти требаат пари?“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Ти требаат пари за празниците? Прво спореди. 🦊\n\nИстиот износ кај различни даватели може да чини многу различно. Внеси колку ти треба и колку можеш да плаќаш месечно, а калкулаторот ги реди понудите од банки и финансиски друштва по вкупен трошок.\n\nБесплатно и без лични податоци 👉 kikocredit.com (линкот е во био)\n\nИнформативно, не е финансиски совет.\n\n#кредит #брзкредит #споредба #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Празнична кампања „Прво спореди“ (21.12.2026–06.01.2027). Тврдењата се знаците на доверба од сајтот; чека одобрување од Pece."
+ },
+ {
+  "date": "2026-12-25",
+  "time": "19:00",
+  "file": "2026-12-25-reel-02-ist-iznos-razlika",
+  "theme": "Ист износ. Иста рата. 51.405 ден. разлика.",
+  "url": "https://kikocredit.com/",
+  "kicker": "Ист износ. Иста рата.",
+  "hook": [
+   "[51.405 ден.]",
+   "разлика."
+  ],
+  "footnote": [
+   "Пример: 60.000 ден., рата 4.000 ден.",
+   "Најевтина и најскапа понуда, 07.12.2026."
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-25-reel-02-ist-iznos-razlika.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-25-reel-02-ist-iznos-razlika.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Ист износ. Иста рата. 51.405 ден. разлика.“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Ист износ. Иста рата. 51.405 ден. разлика. 💸\n\nПример од калкулаторот: 60.000 ден. со рата од 4.000 ден. Кај најевтината понуда враќаш вкупно 62.272 ден. во 16 рати, а кај најскапата 113.677 ден. во 29 рати.\n\nПровери за твојот износ и твојата рата 👉 kikocredit.com (линкот е во био)\n\nИзвор: пресметка на KikoCredit според условите проверени на 07.12.2026. Илустративен пример; конечните услови ги дава давателот. Информативно, не е финансиски совет.\n\n#кредит #камата #споредба #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Бројките се од калкулаторот (src/loan.js, src/institutions.js на 07.12.2026): 60.000 ден., рата 4.000 ден. → најевтина 62.272 (16 рати), најскапа 113.677 (29 рати), разлика 51.405. Двете со проверена СВТ и во границите за износ и рок. Ако податоците се сменат, да се пресмета повторно пред објавување."
+ },
+ {
+  "date": "2026-12-26",
+  "time": "19:00",
+  "file": "2026-12-26-reel-03-podobra-ponuda",
+  "theme": "Како до подобра понуда? Прво спореди.",
+  "url": "https://kikocredit.com/krediti/",
+  "hook": [
+   "Како до",
+   "[подобра]",
+   "понуда?"
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-26-reel-03-podobra-ponuda.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-26-reel-03-podobra-ponuda.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Како до подобра понуда?“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Како до подобра понуда за кредит? Спореди пред да потпишеш. 🦊\n\nБанките и финансиските друштва на едно место: износ, рок и СВТ за секој давател, подредени од најниска СВТ. Условите се од нивните официјални страници.\n\nСите даватели во една табела 👉 kikocredit.com/krediti/ (линкот е во био)\n\nИнформативно, не е финансиски совет.\n\n#кредит #банки #споредба #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Празнична кампања „Прво спореди“ (21.12.2026–06.01.2027). Тврдењата се знаците на доверба од сајтот; чека одобрување од Pece."
+ },
+ {
+  "date": "2026-12-28",
+  "time": "19:00",
+  "file": "2026-12-28-reel-04-praznicite-minuvaat",
+  "theme": "Празниците минуваат. Ратите остануваат.",
+  "url": "https://kikocredit.com/vodici/kredit-za-praznici-crn-petok/",
+  "hook": [
+   "Празниците",
+   "минуваат.",
+   "+Ратите",
+   "+остануваат."
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-28-reel-04-praznicite-minuvaat.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-28-reel-04-praznicite-minuvaat.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Празниците минуваат. Ратите остануваат.“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Празниците минуваат. Ратите остануваат. 🎄\n\nКредит од 30.000 ден. на 12 месеци чини од околу 888 ден. кај банка до околу 10.617 ден. кај финансиско друштво со највисока СВТ. Ако купуваш на попуст со кредит, цената на кредитот може да го изеде попустот.\n\nПресметка и што да провериш пред да купиш на рати 👉 kikocredit.com/vodici/kredit-za-praznici-crn-petok/ (линкот е во био)\n\nИзвор: водич на KikoCredit, условите проверени на 07.12.2026. Информативно, не е финансиски совет.\n\n#кредит #празници #камата #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "888 и 10.617 ден. се од водичот kredit-za-praznici-crn-petok (пресметани од institutions.js на 07.12.2026). Ако податоците се сменат, да се усогласат со водичот пред објавување."
+ },
+ {
+  "date": "2026-12-30",
+  "time": "19:00",
+  "file": "2026-12-30-reel-05-brz-kredit-cena",
+  "theme": "Брз кредит? Провери ја цената.",
+  "url": "https://kikocredit.com/vodici/brz-kredit/",
+  "hook": [
+   "Брз кредит?",
+   "+Провери",
+   "+ја цената."
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-30-reel-05-brz-kredit-cena.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2026-12-30-reel-05-brz-kredit-cena.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Брз кредит? Провери ја цената.“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Брз кредит? Прво провери ја цената. ⚡\n\nКај 12 финансиски друштва што ги споредуваме СВТ е од 32,71 до 60,0 %. За 30.000 ден. на 12 месеци тоа е цена од околу 5.577 до околу 10.617 ден.\n\nСите друштва во една табела, подредени по СВТ 👉 kikocredit.com/vodici/brz-kredit/ (линкот е во био)\n\nИзвор: водич на KikoCredit, условите проверени на 07.12.2026. Информативно, не е финансиски совет.\n\n#брзкредит #кредит #СВТ #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Бројките се од водичот brz-kredit (пресметани од institutions.js на 07.12.2026). Ако податоците се сменат, да се усогласат со водичот пред објавување."
+ },
+ {
+  "date": "2027-01-01",
+  "time": "19:00",
+  "file": "2027-01-01-reel-06-srekna-nova",
+  "theme": "Среќна Нова 2027! Биди паметен како лисица.",
+  "url": "https://kikocredit.com/",
+  "hook": [
+   "Среќна Нова",
+   "[2027!]"
+  ],
+  "stamp": [
+   "Биди паметен",
+   "како лисица."
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-01-reel-06-srekna-nova.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-01-reel-06-srekna-nova.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Среќна Нова 2027!“ → „Биди паметен како лисица.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Среќна Нова 2027 година! 🎉🦊\n\nТи посакуваме здравје, мир и паметни одлуки во новата година. Биди паметен како лисица: пред секој кредит, прво спореди.\n\nkikocredit.com (линкот е во био)\n\n#НоваГодина #2027 #среќнановагодина #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Празнична кампања „Прво спореди“ (21.12.2026–06.01.2027). Тврдењата се знаците на доверба од сајтот; чека одобрување од Pece."
+ },
+ {
+  "date": "2027-01-02",
+  "time": "19:00",
+  "file": "2027-01-02-reel-07-januari-e-dolg",
+  "theme": "Јануари е долг. Рата по твој буџет.",
+  "url": "https://kikocredit.com/",
+  "hook": [
+   "Јануари",
+   "е долг.",
+   "+Рата по",
+   "+твој буџет."
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-02-reel-07-januari-e-dolg.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-02-reel-07-januari-e-dolg.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Јануари е долг. Рата по твој буџет.“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Јануари е долг. Избери рата по твој буџет. 🗓️\n\nВо калкулаторот ти ја кажуваш ратата што можеш да ја плаќаш секој месец. Тој покажува за колку рати ќе го вратиш кредитот и колку вкупно ќе те чини кај секој давател.\n\nПресметај за твојот износ 👉 kikocredit.com (линкот е во био)\n\nИнформативно, не е финансиски совет.\n\n#кредит #буџет #рата #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Празнична кампања „Прво спореди“ (21.12.2026–06.01.2027). Тврдењата се знаците на доверба од сајтот; чека одобрување од Pece."
+ },
+ {
+  "date": "2027-01-04",
+  "time": "19:00",
+  "file": "2027-01-04-reel-08-bez-ime-bez-telefon",
+  "theme": "Без име. Без телефон. И бесплатно.",
+  "url": "https://kikocredit.com/",
+  "hook": [
+   "Без име.",
+   "Без телефон.",
+   "+И бесплатно."
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-04-reel-08-bez-ime-bez-telefon.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-04-reel-08-bez-ime-bez-telefon.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Без име. Без телефон. И бесплатно.“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Без име. Без телефон. И бесплатно. 🔒\n\nЗа да споредиш кредити на KikoCredit внесуваш само износ и месечна рата. Не бараме име, телефон ни матичен број, а давателите не плаќаат за местото во листата.\n\nСпореди ги понудите 👉 kikocredit.com (линкот е во био)\n\nИнформативно, не е финансиски совет.\n\n#кредит #споредба #приватност #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Празнична кампања „Прво спореди“ (21.12.2026–06.01.2027). Тврдењата се знаците на доверба од сајтот; чека одобрување од Pece."
+ },
+ {
+  "date": "2027-01-06",
+  "time": "19:00",
+  "file": "2027-01-06-reel-09-kamatata-ne-e-cenata",
+  "theme": "Каматата не е цената. Гледај СВТ.",
+  "url": "https://kikocredit.com/vodici/shto-e-svt/",
+  "hook": [
+   "Каматата",
+   "не е цената.",
+   "+Гледај СВТ."
+  ],
+  "video_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-06-reel-09-kamatata-ne-e-cenata.mp4",
+  "image_url": "https://raw.githubusercontent.com/ikikokredit/kikocredit/social/posts/2027-01-06-reel-09-kamatata-ne-e-cenata.jpg",
+  "alt": "Краток анимиран рилс во изгледот на kikocredit.com (маскотата Кико, тегет позадина): „Каматата не е цената. Гледај СВТ.“ → „Прво спореди.“ → „Спореди бесплатно на kikocredit.com“.",
+  "caption": "Каматата не е цената на кредитот. Гледај ја СВТ. 🔎\n\nСВТ (стапка на вкупни трошоци) покрај каматата ги вклучува и другите трошоци: провизии, надоместоци и задолжително осигурување. Затоа е најдобриот број за споредба на две понуди.\n\nОбјаснување со пример 👉 kikocredit.com/vodici/shto-e-svt/ (линкот е во био)\n\nИзвор: водич на KikoCredit. Информативно, не е финансиски совет.\n\n#СВТ #кредит #камата #финансии #KikoCredit",
+  "approved": false,
+  "platforms": [
+   "facebook",
+   "instagram"
+  ],
+  "note": "Празнична кампања „Прво спореди“ (21.12.2026–06.01.2027). Тврдењата се знаците на доверба од сајтот; чека одобрување од Pece."
+ }
+]
