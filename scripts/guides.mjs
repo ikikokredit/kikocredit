@@ -1414,7 +1414,177 @@ ${chkLoanTable()}
   sources: [SRC_MF.registri, SRC.zfd2023, SRC.zzpdpk, SRC_DPI.zzp, SRC.nbrmPenalty, SRC_MF.novamak, SRC_MF.sdk, SRC_MF.fokus],
 };
 
-export const GUIDES = [brzKreditProverka, brzKreditOpomeni,kreditZaPraznici, noviPravila,altaBitola, osiguruvanjeDepoziti, brzKredit, shtoESvt, bankaIliDrustvo, najpovolen, kreditBezZhirant, kreditDoPlata, refinansiranje];
+// ── Фиксна или променлива камата ───────────────────────────────────────────
+// Актуелна тема (posts/aktuelno.json, недела 14.12.2026): одлуката на ЕЦБ од 17.12.2026.
+// Search Console (последни 14 дена до 17.12.2026): нема пребарувања за темата меѓу првите 40;
+// главна фраза „фиксна или променлива камата“, споредни: „променлива камата“, „фиксна камата
+// кредит“, „дали ќе ми порасне ратата“, „ЕЦБ камати“.
+// Видот на каматата по банка се чита од `notes` во institutions.js (објавените услови) — не се
+// впишува рачно. Ако банката го смени текстот, табелата се менува сама.
+const SRC_ECB = {
+  decision: ['Европска централна банка: Monetary policy decisions (17.12.2026)',
+    'https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html'],
+  faktor: ['Фактор: ЕЦБ се подготвува за ново зголемување на каматите во декември — што можат да очекуваат македонските граѓани (08.12.2026)',
+    'https://faktor.mk/ecb-se-podgotvuva-za-novo-zgolemuvanje-na-kamatite-vo-dekemvri--shto-mozat-da-ochekuvaat-makedonskite-gragjani'],
+  trn: ['ТРН: На кои граѓани во Македонија може да им поскапат кредитите (27.11.2026)',
+    'https://trn.mk/nov-udar-vrz-semejniot-budhet-na-koi-gragani-vo-makedonija-mozhe-da-im-poskapat-kreditite/'],
+  racin: ['Рацин: Се очекува ново зголемување на европските камати, дел од домашните кредити зависат од ЕУРИБОР (12.12.2026)',
+    'https://racin.mk/ekonomija/se-ochekuva-novo-zgolemuvane-na-evropskite-kamati-del-od-domashnite-krediti-zavisat-od-euribor/'],
+};
+const ECB = { date: '2026-12-17', from: '2026-12-23', step: '0,25', dfr: '2,75', mro: '2,90', mlf: '3,15', next: '04.02.2027' };
+
+const numMk = (s) => Number(String(s).replace(',', '.'));
+function rateKind(i) {
+  const n = i.notes || '';
+  if (/за целиот период/i.test(n)) return { kind: 'full', years: null, after: null };
+  const yrs = n.match(/фиксна (?:за )?првите (\d+)\s?г/i);
+  const one = /фиксна (?:за )?првата година/i.test(n);
+  if (yrs || one) {
+    const m = n.match(/потоа\s+(?:([\d,]+)\s?% променлива|променлива\s+([\d,]+)\s?%)/i);
+    return { kind: 'initial', years: yrs ? Number(yrs[1]) : 1, after: m ? numMk(m[1] || m[2]) : null };
+  }
+  if (/фиксна/i.test(n)) return { kind: 'fixed', years: null, after: null };
+  return { kind: 'unknown', years: null, after: null };
+}
+const kindOrder = { initial: 0, full: 1, fixed: 2, unknown: 3 };
+const rkRows = banks.map((i) => ({ i, ...rateKind(i) }))
+  .sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || byName(a.i, b.i));
+const RK = {
+  initial: rkRows.filter((r) => r.kind === 'initial'),
+  full: rkRows.filter((r) => r.kind === 'full'),
+  fixed: rkRows.filter((r) => r.kind === 'fixed'),
+};
+if (!RK.initial.length || !RK.full.length) throw new Error('guides.mjs: notes во institutions.js повеќе не наведуваат фиксна камата само првите години / за целиот период — провери го водичот „fiksna-ili-promenliva-kamata“');
+const rkYears = range(RK.initial, (r) => r.years);
+const yearsTxt = (y) => (y === 1 ? '1 година' : `${y} години`);
+const yearsRangeTxt = rkYears[0] === rkYears[1] ? yearsTxt(rkYears[0]) : `${rkYears[0]}–${rkYears[1]} години`;
+
+function rateKindTable() {
+  const p = (v) => formatPct(v).replace(' %', `${NB}%`);
+  const body = rkRows.map((r) => {
+    const fixed = r.kind === 'initial' ? `${p(r.i.interestRate)}<br><span class="small">${r.years === 1 ? 'првата година' : `првите ${r.years} год.`}</span>`
+      : r.kind === 'full' ? `${p(r.i.interestRate)}<br><span class="small">цел рок</span>`
+        : r.kind === 'fixed' ? `${p(r.i.interestRate)}<br><span class="small">не е наведено</span>` : '—';
+    const after = r.kind === 'initial' ? (r.after != null ? p(r.after) : 'променлива') : '—';
+    return `<tr><td><a href="/krediti/${r.i.slug}/">${r.i.name}</a></td><td class="num">${fixed}</td><td class="num">${after}</td></tr>`;
+  }).join('\n');
+  return `<div class="table-wrap"><table class="fit">
+<thead><tr><th>Банка</th><th class="num">Фиксна<br>камата</th><th class="num">Потоа<br>променлива</th></tr></thead>
+<tbody>
+${body}
+</tbody></table></div>`;
+}
+
+// Пример: ануитет со номинална стапка; по фиксниот период се пресметува нова рата за остатокот.
+const annuity = (P, rate, n) => { const r = rate / 100 / 12; return r === 0 ? P / n : P * r / (1 - Math.pow(1 + r, -n)); };
+function balanceAfter(P, rate, n, k) {
+  const r = rate / 100 / 12, a = annuity(P, rate, n);
+  return P * Math.pow(1 + r, k) - a * (Math.pow(1 + r, k) - 1) / r;
+}
+const FV = { amount: 400000, months: 60, fixed: 5.5, fixedMonths: 24, scen: [4.5, 5.5, 6.5, 8] };
+const fvPay = annuity(FV.amount, FV.fixed, FV.months);
+const fvBal = balanceAfter(FV.amount, FV.fixed, FV.months, FV.fixedMonths);
+const fvLeft = FV.months - FV.fixedMonths;
+const fvRows = FV.scen.map((rate) => {
+  const pay = annuity(fvBal, rate, fvLeft);
+  return { rate, pay: Math.round(pay), diff: Math.round(pay - fvPay), total: Math.round((pay - fvPay) * fvLeft) };
+});
+const fvHigh = fvRows[fvRows.length - 1];
+const signed = (v) => (v > 0 ? `+${formatNumber(v)}` : v < 0 ? `−${formatNumber(-v)}` : '0');
+function fvTable() {
+  const body = fvRows.map((r) => `<tr><td>${pct(r.rate)}${r.rate === FV.fixed ? ' (иста)' : ''}</td><td class="num">${formatNumber(r.pay)}</td><td class="num">${signed(r.diff)}</td><td class="num"><strong>${signed(r.total)}</strong></td></tr>`).join('\n');
+  return `<div class="table-wrap"><table class="fit">
+<thead><tr><th>Стапка по<br>2 години</th><th class="num">Нова<br>рата</th><th class="num">Разлика<br>месечно</th><th class="num">Разлика<br>до крајот</th></tr></thead>
+<tbody>
+${body}
+</tbody></table></div>`;
+}
+// +0,25 п.п. (колку зголемувањето на ЕЦБ) на 500.000 ден. / 84 мес. со 6 %
+const Q25 = { amount: 500000, months: 84, rate: 6 };
+const q25a = Math.round(annuity(Q25.amount, Q25.rate, Q25.months));
+const q25b = Math.round(annuity(Q25.amount, Q25.rate + 0.25, Q25.months));
+const q25c = Math.round(annuity(Q25.amount, Q25.rate + 1, Q25.months));
+
+const fiksnaPromenliva = {
+  slug: 'fiksna-ili-promenliva-kamata',
+  updated: '2026-12-17',
+  icon: '📈',
+  short: 'Фиксна или променлива камата',
+  title: 'Фиксна или променлива камата: што да избереш | KikoCredit',
+  h1: 'Фиксна или променлива камата: колку може да порасне ратата',
+  description: `ЕЦБ ги зголеми каматите за ${ECB.step} п.п. Кај ${RK.initial.length} од ${S.nb} банки и штедилници каматата е фиксна само првите години. Табела по банка и пресметка на ратата.`,
+  teaser: 'По одлуката на ЕЦБ: кај кои банки каматата е фиксна за целиот рок, а кај кои само првите години, и колку може да порасне ратата.',
+  lead: `Фиксната камата не се менува во договорениот период, па ратата ти останува иста. Променливата се усогласува според договорот, па ратата може да порасне или да падне. Кај ${RK.initial.length} од ${S.nb} банки и штедилници што ги споредуваме, каматата на потрошувачкиот кредит е фиксна само првите ${yearsRangeTxt}, а потоа е променлива.`,
+  body: `<p class="small"><strong>Состојба на ${fmtDate(ECB.date)}.</strong> Според соопштението на Европската централна банка од ${fmtDate(ECB.date)}, објавените услови на банките (последна проверка: ${fmtDate(DATA_UPDATED)}) и текстот на законот. Изворите се на дното.</p>
+
+<h2>Накратко</h2>
+<ul>
+<li><strong>Фиксна камата</strong> не се менува во договорениот период. <strong>Променливата</strong> се менува според правилото во договорот.</li>
+<li>ЕЦБ на ${fmtDate(ECB.date)} ги зголеми клучните камати за ${ECB.step} процентни поени. Тоа не ја менува автоматски каматата на кредитите во Македонија.</li>
+<li>Кај ${RK.full.length} банки потрошувачкиот кредит е со фиксна камата <strong>за целиот рок</strong>, а кај ${RK.initial.length} фиксна е само <strong>првите ${yearsRangeTxt}</strong>.</li>
+<li>Ако по фиксниот период стапката порасне од ${pct(FV.fixed)} на ${pct(fvHigh.rate)}, ратата на кредит од ${formatNumber(FV.amount)}${NB}ден. расте за околу ${den(fvHigh.diff)}.</li>
+<li>Надомест за предвремена отплата може да има само кај <strong>фиксна</strong> камата (член 16).</li>
+</ul>
+
+<h2>Што е фиксна, а што променлива камата?</h2>
+<p><strong>Фиксна</strong> камата е договорена стапка што не се менува во договорениот период: целиот рок на кредитот или само првите неколку години. Ратата е иста секој месец.</p>
+<p><strong>Променлива</strong> камата се менува во текот на кредитот. Договорот одредува од што зависи (на пример, референтна стапка плус фиксен дел) и кога се усогласува, на пример на секои шест месеци. Кога стапката се менува, се менува и ратата.</p>
+<p>Дел од банките нудат <strong>комбинација</strong>: фиксна камата првите години, а потоа променлива (види ја табелата подолу). Затоа гледај не само почетната стапка, туку и што следува по неа.</p>
+
+<h2>Што одлучи ЕЦБ и дали ќе ми порасне ратата?</h2>
+<p>Европската централна банка на ${fmtDate(ECB.date)} одлучи да ги зголеми трите клучни каматни стапки за ${ECB.step} процентни поени: за депозити на ${ECB.dfr}${NB}%, за главните операции за рефинансирање на ${ECB.mro}${NB}% и за маргиналното кредитирање на ${ECB.mlf}${NB}%, од ${fmtDate(ECB.from)}.</p>
+<p>ЕЦБ не ги определува каматите на кредитите во Македонија. Според повеќе домашни медиуми што се совпаѓаат:</p>
+<ul>
+<li>најдиректно се засегнати <strong>кредитите со променлива камата врзана за ЕУРИБОР</strong>, и тоа на следното договорено усогласување на стапката;</li>
+<li>кај кредитите со <strong>фиксна камата</strong> стапката не се менува додека трае фиксниот период;</li>
+<li>зголемување на ЕЦБ не мора да значи исто толкаво зголемување на ЕУРИБОР или на каматите кај нас; домашните стапки зависат и од одлуките на Народната банка.</li>
+</ul>
+<p>Затоа погледни го својот договор: дали каматата е фиксна, до кога, и од што зависи потоа. Објавените стапки на банките што ги споредуваме не се наведени како врзани за ЕУРИБОР.</p>
+
+<h2>Кои банки даваат фиксна камата за целиот рок?</h2>
+<p>Видот на каматата според објавените услови за потрошувачки кредит, за ${S.nb} банки и штедилници на KikoCredit (стапките се номинални, без надоместоците; СВТ е на страницата на секоја банка):</p>
+${rateKindTable()}
+<p class="small">„Не е наведено“: во објавените услови пишува фиксна камата, но не и за кој период. Провери го тоа во понудата. „Потоа променлива“: стапката што банката ја наведува за периодот по фиксниот, денес; таа може да се промени. ${dataNote}</p>
+<p>Сите банки по СВТ: <a href="/krediti/banki/">споредба на банки и штедилници</a>.</p>
+
+<h2>Колку може да порасне ратата по фиксниот период?</h2>
+<p>Пример: кредит од <strong>${formatNumber(FV.amount)}${NB}ден. на ${FV.months} месеци</strong>, со фиксна камата од ${pct(FV.fixed)} првите 2 години. Ратата е ${den(Math.round(fvPay))}. По 24 рати остануваат околу ${formatNumber(Math.round(fvBal))}${NB}ден. долг и ${fvLeft} рати. Што се случува ако стапката потоа е поинаква (износите се во денари):</p>
+${fvTable()}
+<p>Ако стапката порасне на ${pct(fvHigh.rate)}, до крајот плаќаш околу <strong>${den(fvHigh.total)} повеќе</strong>. Ако падне, плаќаш помалку. Промената е помала отколку што изгледа, бидејќи дел од долгот е веќе вратен.</p>
+<p>Помала промена, колку што ЕЦБ ги зголеми своите стапки: кредит од ${formatNumber(Q25.amount)}${NB}ден. на ${Q25.months} месеци со ${pct(Q25.rate)} има рата од ${formatNumber(q25a)}${NB}ден. Со стапка повисока за 0,25 п.п. ратата е ${formatNumber(q25b)}${NB}ден. (+${formatNumber(q25b - q25a)}), а со стапка повисока за 1 п.п. е ${den(q25c)} (+${formatNumber(q25c - q25a)}).</p>
+<p class="small">Илустративни примери, не понуда на конкретен давател. Пресметката е со номинална стапка, без надоместоците. Твојата рата пресметај ја во <a href="/">калкулаторот</a>.</p>
+
+<h2>Што значи СВТ кога каматата е променлива?</h2>
+<p>Стапката на вкупни трошоци (СВТ) се пресметува како каматата да не се менува до крајот на кредитот (член 20 од Законот за заштита на потрошувачите при договори за потрошувачки кредити). Кога каматата е фиксна само првите години, СВТ во понудата е пресметана со денешните стапки. Ако променливата стапка подоцна порасне, кредитот ќе чини повеќе од СВТ во понудата; ако падне, помалку. Повеќе: <a href="/vodici/shto-e-svt/">Што е СВТ</a>.</p>
+
+<h2>Фиксна или променлива: што е подобро?</h2>
+<p>Нема одговор што важи за секого. Разликата е кој го носи ризикот од промена на каматата:</p>
+<ul>
+<li><strong>Фиксна за целиот рок:</strong> знаеш колку плаќаш до крајот.</li>
+<li><strong>Фиксна првите години, потоа променлива:</strong> по фиксниот период ратата може да се промени, нагоре или надолу. Пресметај дали ќе можеш да плаќаш и повисока рата.</li>
+<li><strong>Предвремена отплата:</strong> кредиторот може да побара надомест најмногу 1 % од вратениот износ (0,5 % ако останува помалку од една година), и само кога каматата е фиксна (член 16). Ако планираш кредитот да го вратиш порано или да го <a href="/vodici/refinansiranje-na-kredit/">рефинансираш</a>, и тоа е дел од сметката.</li>
+</ul>
+
+<h2>Што да провериш во понудата и договорот</h2>
+<ol>
+<li><strong>Колку долго е фиксна</strong> каматата: цел рок или само првите години.</li>
+<li><strong>Од што зависи променливата стапка</strong> по тоа и колку често се усогласува.</li>
+<li>Како и кога банката ќе те извести за промена на стапката и на ратата.</li>
+<li><strong>Преддоговорните информации на стандарден формулар</strong>, со СВТ и вкупниот износ што го враќаш (член 5). Договорот мора да ги содржи СВТ и вкупниот износ (член 10).</li>
+<li>Од договорот можеш да се откажеш во <strong>14 дена</strong> без да наведеш причина (член 14).</li>
+</ol>
+<p>Повеќе: <a href="/vodici/najpovolen-potroshuvachki-kredit/">Најповолен потрошувачки кредит</a> · <a href="/vodici/refinansiranje-na-kredit/">Рефинансирање на кредит</a></p>`,
+  faq: [
+    ['Што е подобро, фиксна или променлива камата?', 'Зависи колку ризик можеш да поднесеш. Со фиксна камата ратата е иста до крајот на фиксниот период; со променлива ратата може да порасне или да падне. Спореди ги понудите по вкупниот трошок, не само по почетната стапка.'],
+    ['Дали одлуката на ЕЦБ ја зголемува каматата на мојот кредит?', `Не автоматски. ЕЦБ на ${fmtDate(ECB.date)} ги зголеми своите стапки за ${ECB.step} п.п., но тоа најдиректно ги засега кредитите со променлива камата врзана за ЕУРИБОР, на следното договорено усогласување. Фиксната камата не се менува додека трае фиксниот период.`],
+    ['Колку ќе порасне ратата ако каматата порасне за 0,25 процентни поени?', `За кредит од ${formatNumber(Q25.amount)}${NB}ден. на ${Q25.months} месеци со ${pct(Q25.rate)}, ратата расте за околу ${den(q25b - q25a)} месечно (од ${formatNumber(q25a)} на ${formatNumber(q25b)}${NB}ден.).`],
+    ['Кои банки даваат фиксна камата за целиот рок?', `Според објавените услови, кај ${RK.full.length} банки на KikoCredit потрошувачкиот кредит е со фиксна камата за целиот период: ${RK.full.map((r) => r.i.name).join(', ')}. Кај ${RK.initial.length} е фиксна само првите ${yearsRangeTxt}.`],
+    ['Дали има надомест за предвремена отплата кај променлива камата?', 'Не. Надомест за предвремена отплата кредиторот може да бара само кога каматата е фиксна, најмногу 1 % од вратениот износ, односно 0,5 % ако останува помалку од една година (член 16).'],
+  ],
+  sources: [SRC_ECB.decision, SRC.zzpdpk, SRC_ECB.faktor, SRC_ECB.trn, SRC_ECB.racin],
+};
+
+export const GUIDES = [fiksnaPromenliva, brzKreditProverka, brzKreditOpomeni,kreditZaPraznici, noviPravila,altaBitola, osiguruvanjeDepoziti, brzKredit, shtoESvt, bankaIliDrustvo, najpovolen, kreditBezZhirant, kreditDoPlata, refinansiranje];
 export const guidePath = (g) => `/vodici/${g.slug}/`;
 
 // За тестови и проверка при build
