@@ -351,7 +351,7 @@ class Reel:
         # долу: „Спореди бесплатно на“ + копче + знаци на доверба; Кико десно
         st_bottom = self.stamp_xy[1] + st_h + 14
         s_top = max(1078, st_bottom + 12)
-        self.sticker = asset('kiko-sticker.png', min(444, 1524 - s_top))
+        self.sticker = asset('kiko-sticker.png', min(424, 1524 - s_top))
         self.sticker_xy = (956 - self.sticker.width, 1524 - self.sticker.height)
         self.cta_line = text_layer(spec.get('cta', 'Спореди бесплатно на'), B(41), LIGHT + (255,))
         self.pill = pill()
