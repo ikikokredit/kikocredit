@@ -9,6 +9,7 @@
 //       /krediti/finansiski-drustva/   финансиски друштва
 //       /krediti/<slug>/               еден давател
 //       /vodici/ и /vodici/<slug>/     водичи (текст во scripts/guides.mjs)
+//       /za-nas/                       „За KikoCredit“: кој стои зад сајтот и како се споредува
 //  3. Ги генерира dist/sitemap.xml и dist/llms.txt од истите податоци.
 //
 //  Сè се црта од src/institutions.js — при ажурирање на условите страниците се
@@ -25,7 +26,7 @@ import {
   activeInstitutions, financialInstitutions, typeLabel, DATA_UPDATED,
 } from '../src/institutions.js';
 import { calculateLoan, formatMKD, formatNumber, formatPct } from '../src/loan.js';
-import { CONTACT } from '../src/contact.js';
+import { CONTACT, SOCIAL } from '../src/contact.js';
 import { BANNER_CSS, bannerInner } from '../src/banner.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -185,8 +186,19 @@ const TRUSTBAR = ['Независна споредба', 'Без лични по
 // тука целата лента води кон калкулаторот.
 const BANNER_HTML = `<a class="kb" href="/">${bannerInner(true)}</a>`;
 
-function layout({ path, title, description, crumbs, main, jsonLd, ogType = 'website' }) {
+// Наслов подолг од 65 знаци пребарувачот го сече. Тогаш „ | KikoCredit“ на крајот се изоставува
+// (водичи и листи): името на сајтот Google и онака го прикажува над насловот. `keepTitle` го
+// остава насловот како што е — така се сите страници на давателите (види lenderPage).
+const TITLE_SUFFIX = ' | KikoCredit';
+const fitTitle = (t) => (t.length > 65 && t.endsWith(TITLE_SUFFIX) ? t.slice(0, -TITLE_SUFFIX.length) : t);
+
+// Линкови во подножјето на секоја статична страница (исти како на почетната, src/App.jsx)
+const FOOTER_LINKS = `<a href="/za-nas/">За KikoCredit</a> · <a href="${SOCIAL.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a> · <a href="${SOCIAL.instagram}" target="_blank" rel="noopener noreferrer">Instagram</a>`;
+
+function layout({ path, title: rawTitle, description, crumbs, main, jsonLd, ogType = 'website', keepTitle = false }) {
   const url = SITE + path;
+  const title = keepTitle ? rawTitle : fitTitle(rawTitle);
+  if (description.length > 160) console.warn(`⚠️  ${path}: описот има ${description.length} знаци (над 160) — пребарувачот ќе го скрати.`);
   const crumbHtml = crumbs.map((c, n) => (n === crumbs.length - 1
     ? `<span>${esc(c.name)}</span>`
     : `<a href="${c.path}">${esc(c.name)}</a>`)).join(' › ');
@@ -240,6 +252,7 @@ ${main}
 <p>© ${YEAR} KikoCredit.com — независна споредба на кредити</p>
 <p class="small">KikoCredit не е давател на кредит и не наплаќа ништо од корисниците. Податоците се преземени од официјалните страници на институциите; за точните услови важи понудата на самата институција.</p>
 <p class="contact">Контакт: ${esc(CONTACT.name)} · <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
+<p class="contact">${FOOTER_LINKS}</p>
 </footer>
 </div>
 ${BANNER_HTML}
@@ -294,6 +307,12 @@ const faqLdOf = (faq) => ({
   mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 });
 
+// Организацијата во schema.org — истиот @id како во index.html, за пребарувачите да ги поврзат
+// водичите и страницата „За KikoCredit“ со истиот сајт и со профилите на мрежите.
+const ORG_ID = `${SITE}/#organization`;
+const ORG_LOGO = `${SITE}/apple-touch-icon.png`;
+const orgRef = { '@type': 'Organization', '@id': ORG_ID, name: 'KikoCredit', url: `${SITE}/` };
+
 // Датум на водичот: свој `updated` (нов водич) или заедничкиот GUIDES_UPDATED
 const guideDate = (g) => g.updated || GUIDES_UPDATED;
 const guidesLatest = GUIDES.map(guideDate).reduce((a, b) => (b > a ? b : a), GUIDES_UPDATED);
@@ -327,8 +346,8 @@ ${guidesNav(g.slug)}
     dateModified: guideDate(g),
     mainEntityOfPage: SITE + path,
     image: `${SITE}/og-image.png`,
-    author: { '@type': 'Organization', name: 'KikoCredit', url: `${SITE}/` },
-    publisher: { '@type': 'Organization', name: 'KikoCredit', url: `${SITE}/` },
+    author: orgRef,
+    publisher: { ...orgRef, logo: { '@type': 'ImageObject', url: ORG_LOGO } },
   };
   return layout({
     path, title: g.title, description: g.description, ogType: 'article',
@@ -382,18 +401,54 @@ function lenderPage(i) {
   // известување на врвот и без копче кон давателот.
   const paused = i.paused && i.notice;
   const test = TITLE_TEST_SLUGS.has(i.slug);
-  const svtShort = i.svtVerified ? `СВТ ${formatPct(i.svt)}` : isBankish(i) ? `камата ${formatPct(i.svt)} (СВТ не е објавена)` : `СВТ околу ${formatPct(i.svt)}`;
+  // Кај непотврдена СВТ прикажаната вредност е или објавената камата (кај некои банки: svt === interestRate)
+  // или приближна СВТ (објаснувањето е во notes). „Камата“ се пишува само во првиот случај.
+  const showsRate = !i.svtVerified && isBankish(i) && i.svt === i.interestRate;
+  const svtShort = i.svtVerified ? `СВТ ${formatPct(i.svt)}` : showsRate ? `камата ${formatPct(i.svt)} (СВТ не е објавена)` : `СВТ околу ${formatPct(i.svt)}`;
   const title = paused
     ? `${i.notice.title} | KikoCredit`
     : test
       ? `${i.name}: колку чини кредитот? ${i.svtVerified ? `СВТ ${formatPct(i.svt)}, до ${formatNumber(i.maxAmount)} ден.` : `До ${formatNumber(i.maxAmount)} ден., рок до ${i.maxMonths} мес.`} | KikoCredit`
       : `${i.name}: кредит до ${formatNumber(i.maxAmount)} ден., ${i.svtVerified ? `СВТ ${formatPct(i.svt)}` : `до ${i.maxMonths} мес.`} | KikoCredit`;
   const nameSite = i.name.includes('(') ? `${i.name}, ${i.website}` : `${i.name} (${i.website})`;
+  // Описот не смее да мине 160 знаци: кога е подолг, се скратува повикот на крајот, не бројките.
+  const nOthers = activeInstitutions.length - 1;
+  const descBase = `${nameSite}: кредит ${amountText(i)}, рок ${monthsText(i)}, ${svtShort}.`;
+  const descDefault = [
+    `${descBase} Спореди ја ратата со уште ${nOthers} даватели, бесплатно.`,
+    `${descBase} Спореди со уште ${nOthers} даватели, бесплатно.`,
+    `${descBase} Спореди со уште ${nOthers} даватели.`,
+  ].find((d) => d.length <= 160) || descBase;
   const description = paused
     ? i.notice.description
     : test
-      ? `Колку чини кредит од ${nameSite}? ${svtShort}, ${i.minAmount != null ? `од ${formatNumber(i.minAmount)} ` : ''}до ${formatNumber(i.maxAmount)} ден., ${i.minMonths}–${i.maxMonths} мес. Проверено ${fmtDate(i.verifiedAt)}. Спореди со уште ${activeInstitutions.length - 1} даватели, бесплатно.`
-      : `${nameSite}: кредит ${amountText(i)}, рок ${monthsText(i)}, ${svtShort}. Спореди ја ратата со уште ${activeInstitutions.length - 1} даватели, бесплатно.`;
+      ? `Колку чини кредит од ${nameSite}? ${svtShort}, ${i.minAmount != null ? `од ${formatNumber(i.minAmount)} ` : ''}до ${formatNumber(i.maxAmount)} ден., ${i.minMonths}–${i.maxMonths} мес. Проверено ${fmtDate(i.verifiedAt)}. Спореди со уште ${nOthers} даватели, бесплатно.`
+      : descDefault;
+  // Чести прашања за давателот (од 20.12.2026) — составени само од податоците во institutions.js,
+  // па се точни колку и табелата погоре. Истите прашања луѓето ги пишуваат во пребарувач и им ги
+  // поставуваат на AI-асистентите. Паузиран давател нема чести прашања (страницата е известување).
+  // Што точно пишува за непотврдената СВТ и за необјавениот рок е во `notes` (се прикажува погоре на
+  // страницата), затоа одговорите тука не тврдат повеќе од тоа: „нема објавена СВТ во условите што ги проверивме“.
+  const termUnpublished = /рок[^.]*не (е|се) објав/i.test(i.notes || '');
+  const seeNotes = 'Објаснувањето е во делот „Што треба да знаеш“ на оваа страница.';
+  const faq = paused ? null : [
+    [`Колкава е СВТ кај ${i.name}?`, i.svtVerified
+      ? `Според објавените услови, стапката на вкупни трошоци (СВТ) кај ${i.name} е ${formatPct(i.svt)}. Проверено на ${fmtDate(i.verifiedAt)}.`
+      : showsRate
+        ? `За ${i.name} нема објавена стапка на вкупни трошоци (СВТ) во условите што ги проверивме. Прикажана е објавената камата од ${formatPct(i.svt)}, па пресметките на оваа страница се приближни. ${seeNotes}`
+        : `За ${i.name} нема објавена стапка на вкупни трошоци (СВТ) во условите што ги проверивме. Прикажаната вредност од ${formatPct(i.svt)} е приближна, па и пресметките на оваа страница се приближни. ${seeNotes}`],
+    [`Колку пари може да се земат кај ${i.name}?`, termUnpublished
+      ? `Според условите што ги прикажуваме, кај ${i.name} може да се земе потрошувачки кредит ${amountText(i)}, а рокот не е објавен: прикажаниот рок (${monthsText(i)}) е приближен.`
+      : `Според условите што ги прикажуваме, кај ${i.name} може да се земе потрошувачки кредит ${amountText(i)}, со рок ${monthsText(i)}.`],
+    [`Како се аплицира за кредит кај ${i.name}?`, `Барањето се поднесува директно кај ${i.name}. Копчето „Оди на страницата на ${i.name}“ води на официјалната страница на институцијата. KikoCredit не прима барања и не бара лични податоци.`],
+    [`Дали KikoCredit е поврзан со ${i.name}?`, `Не. KikoCredit е независна споредба на кредити и не е давател на кредит. Условите на оваа страница се преземени од официјалната страница на ${i.name}; за точните услови важи понудата на самата институција.`],
+  ];
+  const faqHtml = faq ? `<section class="card">
+<h2 style="margin:0">Чести прашања за ${esc(i.name)}</h2>
+<div class="faq">
+${faq.map(([q, a]) => `<div><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join('\n')}
+</div>
+</section>` : '';
   const noticeHtml = paused ? `<div class="example" role="note">
 <p style="margin:0"><strong>Состојба на ${fmtDate(i.notice.date)}.</strong> ${esc(i.notice.text)}</p>
 <a href="${esc(i.notice.guide)}"><strong>Што значи ова за клиентите →</strong></a>
@@ -432,6 +487,7 @@ ${applyHtml}
 <p class="small">Официјален сајт: <a href="https://${esc(i.website)}/" target="_blank" rel="noopener nofollow">${esc(i.website)}</a> · Извор на условите: <a href="${esc(i.source)}" target="_blank" rel="noopener nofollow">${esc(host(i.source))}</a></p>
 ${i.svtVerified ? '' : svtNote}
 </article>
+${faqHtml}
 <section class="section">
 <h2 class="section-title">Спореди со други: ${esc(g.short.toLowerCase())}</h2>
 <div class="chips">${others.map((o) => `<a class="chip" href="${lenderPath(o)}">${esc(o.name)}</a>`).join('')}</div>
@@ -455,9 +511,11 @@ ${guidesNav()}`;
   };
 
   return layout({
-    path, title, description, ogType: 'article',
+    // Насловот на давател секогаш го носи „| KikoCredit“: без него страницата би личела на официјалната
+    // страница на давателот, а пробата со наслови (TITLE_TEST_SLUGS) би ги изгубила страниците за споредба.
+    path, title, description, ogType: 'article', keepTitle: true,
     crumbs: [CRUMB_HOME, CRUMB_ALL, groupCrumb(g), { name: i.name, path }],
-    main, jsonLd: [loan],
+    main, jsonLd: faq ? [loan, faqLdOf(faq)] : [loan],
   });
 }
 
@@ -527,10 +585,84 @@ ${guidesNav()}`;
   });
 }
 
+// ── „За KikoCredit“ ───────────────────────────────────────────────────────
+// Кој стои зад сајтот, од каде се податоците и како се подредуваат понудите. За финансиски теми
+// пребарувачите и AI-асистентите бараат ова да е јасно напишано на едно место.
+// ⚠️ Тврдењата мора да се точни, исто како знаците на доверба (TRUST / TRUSTBAR): ако се смени
+// моделот (на пр. провизија од давателите), начинот на проверка или сопственикот → прво смени ги овде.
+// Податоците за сопственикот ги потврди Pece на 20.12.2026: Битола, физичко лице, сајтот нема приходи.
+const ABOUT_UPDATED = '2026-12-20';
+const ABOUT_FAQ = [
+  ['Дали KikoCredit е банка или финансиско друштво?', 'Не. KikoCredit е независна споредба на потрошувачки кредити. Не дава кредити, не посредува и не прима барања; кредитот се склучува директно со институцијата.'],
+  ['Дали KikoCredit е бесплатен?', 'Да. KikoCredit не наплаќа ништо од корисниците, а давателите не плаќаат за местото во листата.'],
+  ['Дали KikoCredit бара лични податоци?', 'Не. Се внесуваат само износ и месечна рата. Не бараме име, телефон ни матичен број.'],
+  ['Од каде се податоците за кредитите?', 'Од официјалните страници на банките, штедилниците и финансиските друштва. Се проверуваат редовно, по правило секој понеделник; кај секој давател стои датумот кога неговите услови последен пат се потврдени.'],
+  ['Кој стои зад KikoCredit?', `Сајтот го води ${CONTACT.name} од ${CONTACT.city}, како физичко лице. Контакт: ${CONTACT.email}.`],
+];
+
+function aboutPage() {
+  const path = '/za-nas/';
+  const nb = GROUPS.bank.items.length, nf = GROUPS.finance.items.length;
+  const nPaused = activeInstitutions.filter((i) => i.paused).length;
+  const main = `<article class="card prose">
+<h1>За KikoCredit: кои сме и како ги споредуваме кредитите</h1>
+<p class="lead">KikoCredit е бесплатен сајт за споредба на потрошувачки кредити во Северна Македонија. Внесуваш износ и месечна рата што можеш да ја плаќаш, а сајтот ти покажува колку рати, колкава стапка на вкупни трошоци (СВТ), колку камата и колку вкупно ќе вратиш кај секоја банка, штедилница и финансиско друштво што го покрива тој износ.</p>
+<h2>Што не сме</h2>
+<p>Не сме банка ни финансиско друштво. Не даваме кредити, не посредуваме и не примаме барања. Кредитот го склучуваш директно со институцијата, на нејзината страница.</p>
+<h2>Како ги подредуваме понудите</h2>
+<p>По најнизок вкупен трошок за твојот износ и рата. Давателите не плаќаат за местото во листата. Ознаката „Најповолно“ ја добива само понуда со објавена и проверена СВТ.</p>
+<h2>Од каде се податоците</h2>
+<p>Од официјалните страници на институциите: услови, тарифници и репрезентативни примери. Ги проверуваме редовно, по правило секој понеделник; податоците на сајтот последен пат се ажурирани на ${fmtDate(DATA_UPDATED)}. На страницата на секој давател стојат изворот и датумот кога неговите услови последен пат се потврдени. Кога институцијата не објавила СВТ, вредноста е означена со ѕвездичка и пресметката е приближна. Давател што не објавува услови не го прикажуваме.</p>
+<p>Во моментов на сајтот се <a href="/krediti/">${nb + nf} даватели</a>: ${nb} банки и штедилници и ${nf} финансиски друштва${nPaused ? (nPaused === 1 ? '; еден од нив е привремено паузиран во калкулаторот' : `; ${nPaused} од нив се привремено паузирани во калкулаторот`) : ''}.</p>
+<h2>Лични податоци</h2>
+<p>Не бараме име, телефон ни матичен број. Броиме само анонимни кликови на копчињата што водат кон давателите: кој давател, внесените износ и рата со пресметката што ја гледаш, видот на уредот (телефон или компјутер) и времето на кликот. Не чуваме име, телефон ни IP-адреса. Посетите ги мериме со Google Analytics.</p>
+<h2>Кој стои зад сајтот</h2>
+<p>Сајтот го води ${esc(CONTACT.name)} од ${esc(CONTACT.city)}, како физичко лице. По образование е економист, со работно искуство во банкарство и кредитирање. KikoCredit го направи за секој да може, пред да аплицира, на едно место и бесплатно да види колку вкупно чини кредитот кај различни даватели.</p>
+<h2>Како се финансира</h2>
+<p>Сајтот во моментов нема приходи, ни од давателите ни од корисниците. Ако тоа се смени, ќе го напишеме овде.</p>
+<h2>Водичите</h2>
+<p>Во <a href="/vodici/">водичите</a> секое законско тврдење има наведен член и извор. Примерите се илустративни.</p>
+<h2>Најде грешка или имаш прашање?</h2>
+<p>Пиши на <a href="mailto:${CONTACT.email}">${CONTACT.email}</a>. Нè има и на <a href="${SOCIAL.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a> и на <a href="${SOCIAL.instagram}" target="_blank" rel="noopener noreferrer">Instagram</a>.</p>
+${ctaCalc}
+<p class="small">Ажурирано: ${fmtDate(ABOUT_UPDATED)}.</p>
+</article>
+<section class="card">
+<h2 style="margin:0">Чести прашања</h2>
+<div class="faq">
+${ABOUT_FAQ.map(([q, a]) => `<div><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join('\n')}
+</div>
+</section>
+<a class="white-link" href="/krediti/">Сите даватели и услови →</a>
+${guidesNav()}`;
+  const aboutLd = {
+    '@type': 'AboutPage',
+    name: 'За KikoCredit',
+    url: SITE + path,
+    inLanguage: 'mk',
+    dateModified: ABOUT_UPDATED,
+    mainEntity: {
+      ...orgRef,
+      logo: ORG_LOGO,
+      email: CONTACT.email,
+      description: 'Независна и бесплатна споредба на потрошувачки кредити од банки, штедилници и финансиски друштва во Северна Македонија.',
+      founder: { '@type': 'Person', name: CONTACT.name },
+      areaServed: { '@type': 'Country', name: 'Северна Македонија' },
+      sameAs: [SOCIAL.facebook, SOCIAL.instagram],
+    },
+  };
+  return layout({
+    path, title: 'За KikoCredit: кои сме и како ги споредуваме кредитите',
+    description: 'KikoCredit е независна и бесплатна споредба на кредити во Македонија. Кој стои зад сајтот, од каде се податоците и како ги подредуваме понудите.',
+    crumbs: [CRUMB_HOME, { name: 'За KikoCredit', path }],
+    main, jsonLd: [aboutLd, faqLdOf(ABOUT_FAQ)],
+  });
+}
+
 // ── sitemap.xml и llms.txt ────────────────────────────────────────────────
 function sitemap() {
   const urls = [
-    ['/', DATA_UPDATED], ['/krediti/', DATA_UPDATED],
+    ['/', DATA_UPDATED], ['/za-nas/', ABOUT_UPDATED > DATA_UPDATED ? ABOUT_UPDATED : DATA_UPDATED], ['/krediti/', DATA_UPDATED],
     [`/krediti/${GROUPS.bank.slug}/`, DATA_UPDATED], [`/krediti/${GROUPS.finance.slug}/`, DATA_UPDATED],
     ...[...activeInstitutions].sort(byName).map((i) => [lenderPath(i), i.verifiedAt]),
     ['/vodici/', guidesLatest],
@@ -560,11 +692,21 @@ function llms() {
 ## Каде
 Северна Македонија. Износите се во денари (MKD).
 
+## Кој стои зад сајтот
+- Сајтот го води ${CONTACT.name} од ${CONTACT.city}, како физичко лице
+- Сајтот во моментов нема приходи, ни од давателите ни од корисниците
+- Повеќе: [За KikoCredit](${SITE}/za-nas/)
+
 ## Контакт
 ${CONTACT.name} — ${CONTACT.email}
+Facebook: ${SOCIAL.facebook} · Instagram: ${SOCIAL.instagram}
+
+## In English
+KikoCredit (kikocredit.com) is a free, independent comparison site for consumer loans in North Macedonia. The site lists the published terms of ${activeInstitutions.length} banks, savings houses and non-bank lenders. You enter a loan amount and the monthly installment you can afford, and it shows the number of installments, the annual percentage rate (СВТ), total interest and total repayment for each lender that covers the amount, sorted by lowest total cost. KikoCredit is not a lender or a broker, charges nothing and asks for no personal data. Terms come from the institutions' official pages and are checked regularly, as a rule every Monday (data last updated: ${DATA_UPDATED}). Amounts are in Macedonian denars (MKD).
 
 ## Клучни страници
 - [Калкулатор и споредба](${SITE}/)
+- [За KikoCredit: кои сме и како ги споредуваме кредитите](${SITE}/za-nas/)
 - [Сите даватели](${SITE}/krediti/)
 - [Банки и штедилници](${SITE}/krediti/${GROUPS.bank.slug}/)
 - [Финансиски друштва](${SITE}/krediti/${GROUPS.finance.slug}/)
@@ -589,6 +731,10 @@ const MARK = '<div id="root"></div>';
 if (!indexHtml.includes(MARK)) throw new Error('dist/index.html: не најдов <div id="root"></div>');
 const appHtml = render();
 if (!appHtml.includes('Колку ти треба?')) throw new Error('Пред-генерирањето не го даде калкулаторот');
+// Профилите на мрежите во schema.org (index.html → sameAs) мора да се исти како во src/contact.js
+for (const url of Object.values(SOCIAL)) {
+  if (!indexHtml.includes(`"${url}"`)) throw new Error(`index.html: во schema.org (sameAs) недостасува ${url} — усогласи со SOCIAL во src/contact.js`);
+}
 writeFileSync(indexFile, indexHtml.replace(MARK, `<div id="root">${appHtml}</div>`));
 
 // 2) Страници
@@ -599,6 +745,8 @@ for (const i of activeInstitutions) write(`krediti/${i.slug}/index.html`, lender
 rmSync(join(DIST, 'vodici'), { recursive: true, force: true });
 write('vodici/index.html', guidesHubPage());
 for (const g of GUIDES) write(`vodici/${g.slug}/index.html`, guidePage(g));
+rmSync(join(DIST, 'za-nas'), { recursive: true, force: true });
+write('za-nas/index.html', aboutPage());
 
 // 3) sitemap.xml, llms.txt
 write('sitemap.xml', sitemap());
@@ -633,4 +781,4 @@ if (new Date().toISOString().slice(0, 10) > PENALTY_RATE.to) {
   console.warn(`⚠️  PENALTY_RATE во scripts/guides.mjs важеше до ${PENALTY_RATE.to} — ажурирај ја од објавата на НБРМ (1 јануари / 1 јули).`);
 }
 
-console.log(`prerender: почетна + ${activeInstitutions.length} даватели + 3 збирни страници + ${GUIDES.length} водичи, sitemap.xml, llms.txt`);
+console.log(`prerender: почетна + ${activeInstitutions.length} даватели + 3 збирни страници + ${GUIDES.length} водичи + „За KikoCredit“, sitemap.xml, llms.txt`);
