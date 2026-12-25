@@ -25,7 +25,31 @@
    "(direct) / (none)": 9,
    "chatgpt.com / ai-assistant": 2
   },
-  "note": "Прочитано на 20.12.2026. Кликовите на „Аплицирај“ (GA настан apply_click) се од сите земји и се само збир за периодот; по денови да се дополнат на 25.12. Посетите што слетале на калкулаторот (landingPage „/“) за овој период не се прочитани; на 25.12 да се прочитаат за деновите што уште се во последните 14 дена."
+  "note": "Прочитано на 20.12.2026. Кликовите на „Аплицирај“ (GA настан apply_click) се од сите земји и се само збир за периодот; по денови да се дополнат на 25.12. Посетите што слетале на калкулаторот (landingPage „/“) за овој период не се прочитани; на 25.12 да се прочитаат за деновите што уште се во последните 14 дена.",
+  "calculator_sessions_2026-12-11_to_19": {
+   "days": 9,
+   "sessions": 3,
+   "by_source": {
+    "google / organic": 2,
+    "chatgpt.com / ai-assistant": 1
+   },
+   "note": "Само 11–19.12 (9 дена); 06–10.12 веќе не се во последните 14 дена и не може да се прочитаат."
+  },
+  "apply_clicks_2026-12-11_to_19": {
+   "days": 9,
+   "clicks": 15,
+   "by_source": {
+    "google / organic": 6,
+    "chatgpt.com / ai-assistant": 1,
+    "(direct) / (none)": 8
+   },
+   "note": "По денови во daily_apply_clicks. За 06–10.12 останува само збирот: 23 − 15 = 8. На 17.12 има 8 клика од „(direct)“ во еден ден."
+  },
+  "google_search_2026-12-11_to_19": {
+   "days": 9,
+   "clicks": 42,
+   "impressions": 1227
+  }
  },
  "daily_mk_sessions": {
   "2026-12-06": {
@@ -86,9 +110,200 @@
   "2026-12-19": {
    "(not set)": 1,
    "google / organic": 2
+  },
+  "2026-12-20": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 6
+  },
+  "2026-12-21": {
+   "(direct) / (none)": 2,
+   "google / organic": 6
+  },
+  "2026-12-22": {
+   "bing / organic": 1,
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 8,
+   "lm.facebook.com / referral": 1
+  },
+  "2026-12-23": {
+   "chatgpt.com / ai-assistant": 1,
+   "facebook.com / referral": 2,
+   "google / organic": 7
+  },
+  "2026-12-24": {
+   "(direct) / (none)": 3,
+   "bing / organic": 1,
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 7
   }
  },
- "daily_mk_sessions_calculator": {},
- "daily_apply_clicks": {},
- "checks": []
+ "daily_mk_sessions_calculator": {
+  "2026-12-11": {},
+  "2026-12-12": {
+   "google / organic": 1
+  },
+  "2026-12-13": {},
+  "2026-12-14": {},
+  "2026-12-15": {},
+  "2026-12-16": {},
+  "2026-12-17": {},
+  "2026-12-18": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 1
+  },
+  "2026-12-19": {},
+  "2026-12-20": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 2
+  },
+  "2026-12-21": {
+   "(direct) / (none)": 1,
+   "google / organic": 1
+  },
+  "2026-12-22": {
+   "google / organic": 1,
+   "lm.facebook.com / referral": 1
+  },
+  "2026-12-23": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 1
+  },
+  "2026-12-24": {
+   "(direct) / (none)": 2,
+   "google / organic": 3
+  }
+ },
+ "daily_apply_clicks": {
+  "2026-12-11": {},
+  "2026-12-12": {
+   "google / organic": 1
+  },
+  "2026-12-13": {},
+  "2026-12-14": {
+   "google / organic": 2
+  },
+  "2026-12-15": {},
+  "2026-12-16": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 3
+  },
+  "2026-12-17": {
+   "(direct) / (none)": 8
+  },
+  "2026-12-18": {},
+  "2026-12-19": {},
+  "2026-12-20": {},
+  "2026-12-21": {
+   "(direct) / (none)": 1,
+   "google / organic": 2
+  },
+  "2026-12-22": {
+   "google / organic": 1
+  },
+  "2026-12-23": {
+   "google / organic": 2
+  },
+  "2026-12-24": {
+   "(direct) / (none)": 1,
+   "google / organic": 5
+  }
+ },
+ "checks": [
+  {
+   "date": "2026-12-25",
+   "campaign_days": 5,
+   "period": [
+    "2026-12-20",
+    "2026-12-24"
+   ],
+   "mk_sessions": 48,
+   "mk_sessions_per_day": 9.6,
+   "mk_sessions_by_source": {
+    "chatgpt.com / ai-assistant": 4,
+    "google / organic": 34,
+    "(direct) / (none)": 5,
+    "bing / organic": 2,
+    "lm.facebook.com / referral": 1,
+    "facebook.com / referral": 2
+   },
+   "mk_engaged_sessions": 33,
+   "facebook_instagram_sessions": 3,
+   "calculator_sessions": 14,
+   "calculator_sessions_by_source": {
+    "chatgpt.com / ai-assistant": 2,
+    "google / organic": 8,
+    "(direct) / (none)": 3,
+    "lm.facebook.com / referral": 1
+   },
+   "apply_clicks": 12,
+   "apply_clicks_by_source": {
+    "(direct) / (none)": 2,
+    "google / organic": 10
+   },
+   "google_search_clicks": 35,
+   "google_search_impressions": 791,
+   "reels_published": 5,
+   "reels_scheduled": 5,
+   "conclusion": "Рилсовите засега носат многу малку директни посети: 3 од Facebook за 5 дена (пред кампањата 3 за 14 дена), 0 од Instagram; само 1 од нив слетала на калкулаторот и ниедна не кликнала „Аплицирај“. Посетите од Македонија пораснаа од 5,9 на 9,6 дневно, но растот е главно од Google (34 од 48). Посетите што слетале на калкулаторот се 14 за 5 дена (11–19.12: 3 за 9 дена), пак главно од Google (8) и директни (3) — можно е дел да се луѓе што ја виделе адресата во рилс, но тоа не може да се докаже. Бројките се мали; 5 дена се премалку за заклучок. Сите 5 рилс излегле по распоредот.",
+   "note": "За 19.12 денешното читање не го покажува редот „(not set)“ (1 посета) што беше прочитан на 20.12; постарите денови не се менувани."
+  }
+ ],
+ "daily_google_search": {
+  "2026-12-11": {
+   "impressions": 147,
+   "clicks": 5
+  },
+  "2026-12-12": {
+   "impressions": 99,
+   "clicks": 4
+  },
+  "2026-12-13": {
+   "impressions": 93,
+   "clicks": 3
+  },
+  "2026-12-14": {
+   "impressions": 197,
+   "clicks": 8
+  },
+  "2026-12-15": {
+   "impressions": 153,
+   "clicks": 5
+  },
+  "2026-12-16": {
+   "impressions": 160,
+   "clicks": 5
+  },
+  "2026-12-17": {
+   "impressions": 161,
+   "clicks": 7
+  },
+  "2026-12-18": {
+   "impressions": 124,
+   "clicks": 4
+  },
+  "2026-12-19": {
+   "impressions": 93,
+   "clicks": 1
+  },
+  "2026-12-20": {
+   "impressions": 96,
+   "clicks": 5
+  },
+  "2026-12-21": {
+   "impressions": 183,
+   "clicks": 6
+  },
+  "2026-12-22": {
+   "impressions": 170,
+   "clicks": 9
+  },
+  "2026-12-23": {
+   "impressions": 189,
+   "clicks": 8
+  },
+  "2026-12-24": {
+   "impressions": 153,
+   "clicks": 7
+  }
+ }
 }
