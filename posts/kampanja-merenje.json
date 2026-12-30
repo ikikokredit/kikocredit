@@ -135,6 +135,26 @@
    "bing / organic": 1,
    "chatgpt.com / ai-assistant": 1,
    "google / organic": 7
+  },
+  "2026-12-25": {
+   "google / organic": 7
+  },
+  "2026-12-26": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 1
+  },
+  "2026-12-27": {
+   "google / organic": 4
+  },
+  "2026-12-28": {
+   "(direct) / (none)": 1,
+   "google / organic": 7,
+   "l.facebook.com / referral": 2
+  },
+  "2026-12-29": {
+   "chatgpt.com / ai-assistant": 1,
+   "google / organic": 1,
+   "lm.facebook.com / referral": 1
   }
  },
  "daily_mk_sessions_calculator": {
@@ -171,6 +191,19 @@
   "2026-12-24": {
    "(direct) / (none)": 2,
    "google / organic": 3
+  },
+  "2026-12-25": {
+   "google / organic": 2
+  },
+  "2026-12-26": {},
+  "2026-12-27": {
+   "google / organic": 1
+  },
+  "2026-12-28": {
+   "google / organic": 1
+  },
+  "2026-12-29": {
+   "lm.facebook.com / referral": 1
   }
  },
  "daily_apply_clicks": {
@@ -206,6 +239,18 @@
   "2026-12-24": {
    "(direct) / (none)": 1,
    "google / organic": 5
+  },
+  "2026-12-25": {},
+  "2026-12-26": {
+   "(direct) / (none)": 1,
+   "chatgpt.com / ai-assistant": 1
+  },
+  "2026-12-27": {
+   "google / organic": 2
+  },
+  "2026-12-28": {},
+  "2026-12-29": {
+   "lm.facebook.com / referral": 1
   }
  },
  "checks": [
@@ -246,6 +291,63 @@
    "reels_scheduled": 5,
    "conclusion": "Рилсовите засега носат многу малку директни посети: 3 од Facebook за 5 дена (пред кампањата 3 за 14 дена), 0 од Instagram; само 1 од нив слетала на калкулаторот и ниедна не кликнала „Аплицирај“. Посетите од Македонија пораснаа од 5,9 на 9,6 дневно, но растот е главно од Google (34 од 48). Посетите што слетале на калкулаторот се 14 за 5 дена (11–19.12: 3 за 9 дена), пак главно од Google (8) и директни (3) — можно е дел да се луѓе што ја виделе адресата во рилс, но тоа не може да се докаже. Бројките се мали; 5 дена се премалку за заклучок. Сите 5 рилс излегле по распоредот.",
    "note": "За 19.12 денешното читање не го покажува редот „(not set)“ (1 посета) што беше прочитан на 20.12; постарите денови не се менувани."
+  },
+  {
+   "date": "2026-12-30",
+   "campaign_days": 10,
+   "period": [
+    "2026-12-20",
+    "2026-12-29"
+   ],
+   "mk_sessions": 74,
+   "mk_sessions_per_day": 7.4,
+   "mk_sessions_by_source": {
+    "chatgpt.com / ai-assistant": 6,
+    "google / organic": 54,
+    "(direct) / (none)": 6,
+    "bing / organic": 2,
+    "lm.facebook.com / referral": 2,
+    "facebook.com / referral": 2,
+    "l.facebook.com / referral": 2
+   },
+   "mk_engaged_sessions": 52,
+   "facebook_instagram_sessions": 6,
+   "calculator_sessions": 19,
+   "calculator_sessions_by_source": {
+    "chatgpt.com / ai-assistant": 2,
+    "google / organic": 12,
+    "(direct) / (none)": 3,
+    "lm.facebook.com / referral": 2
+   },
+   "apply_clicks": 17,
+   "apply_clicks_by_source": {
+    "(direct) / (none)": 3,
+    "google / organic": 12,
+    "chatgpt.com / ai-assistant": 1,
+    "lm.facebook.com / referral": 1
+   },
+   "google_search_clicks": 54,
+   "google_search_impressions": 1433,
+   "since_first_check_2026-12-25_to_29": {
+    "days": 5,
+    "mk_sessions": 26,
+    "mk_sessions_per_day": 5.2,
+    "mk_sessions_by_source": {
+     "google / organic": 20,
+     "chatgpt.com / ai-assistant": 2,
+     "(direct) / (none)": 1,
+     "l.facebook.com / referral": 2,
+     "lm.facebook.com / referral": 1
+    },
+    "facebook_instagram_sessions": 3,
+    "calculator_sessions": 5,
+    "apply_clicks": 5,
+    "google_search_clicks": 19
+   },
+   "reels_published": 10,
+   "reels_scheduled": 10,
+   "conclusion": "Рилсовите и натаму носат многу малку директни посети: 6 од Facebook за 10 дена (пред кампањата 3 за 14 дена), 0 од Instagram; 2 од нив слетале на калкулаторот и 1 кликнала „Аплицирај“ (29.12). Посетите од Македонија се 7,4 дневно за 10 дена (пред кампањата 5,9), но по првата проверка паднаа: 25–29.12 се 5,2 дневно (20–24.12: 9,6), затоа што Google донесе помалку во празничните денови (20 наспроти 34). Растот во првите пет дена беше од Google, не од рилсовите. На калкулаторот слетале 19 посети за 10 дена (14 во првите пет дена, 5 во вторите; 11–19.12: 3 за 9 дена), главно од Google (12). Кликови на „Аплицирај“: 17 за 10 дена (1,7 дневно; пред кампањата 1,6). Сите бројки се мали. Сите 10 рилс излегле по распоредот.",
+   "note": "Платена реклама (medium „paid“) нема во податоците; од Instagram нема ниту една посета. За 24.12 Search Console сега покажува 176 прикажувања (на 25.12 беа 153); бројките за 29.12 од Search Console може уште да не се целосни."
   }
  ],
  "daily_google_search": {
@@ -302,8 +404,28 @@
    "clicks": 8
   },
   "2026-12-24": {
-   "impressions": 153,
+   "impressions": 176,
    "clicks": 7
+  },
+  "2026-12-25": {
+   "impressions": 144,
+   "clicks": 6
+  },
+  "2026-12-26": {
+   "impressions": 63,
+   "clicks": 1
+  },
+  "2026-12-27": {
+   "impressions": 120,
+   "clicks": 7
+  },
+  "2026-12-28": {
+   "impressions": 166,
+   "clicks": 5
+  },
+  "2026-12-29": {
+   "impressions": 126,
+   "clicks": 0
   }
  }
 }
