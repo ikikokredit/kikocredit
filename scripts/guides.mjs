@@ -1695,7 +1695,128 @@ ${quickLendersTable()}
   sources: [SRC.zzpdpk, SRC.zfd2023, SRC_KB.mkbOwn, SRC_KB.mkbFl, SRC_KB.nbrm],
 };
 
-export const GUIDES = [brzKreditBezProverka, fiksnaPromenliva, brzKreditProverka, brzKreditOpomeni,kreditZaPraznici, noviPravila,altaBitola, osiguruvanjeDepoziti, brzKredit, shtoESvt, bankaIliDrustvo, najpovolen, kreditBezZhirant, kreditDoPlata, refinansiranje];
+// ── Камати на кредити во 2027 ──────────────────────────────────────────────
+// Актуелна тема (posts/aktuelno.json, недела 28.12.2026). Одлуката на Народната банка од
+// 22.12.2026 (основна каматна стапка 4,25 %, инфлација 3,0 % во ноември, кредити +15,1 %,
+// депозити +8,8 %) е потврдена од три независни медиуми (Рацин, ТРН, Пари, сите 22.12.2026);
+// одлуката на ЕЦБ е од нејзиното соопштение (SRC_ECB, ECB погоре). Казнената камата и границата
+// на СВТ се од PENALTY_RATE: новата референтна стапка за првото полугодие на 2027 на 31.12.2026
+// уште не беше објавена, па не е напишана — по објавата ажурирај ја PENALTY_RATE.
+// Search Console (14 дена до 31.12.2026): нема пребарувања за темата меѓу првите 40. Главна фраза:
+// „камати на кредити“ (+ 2027); споредни: „основна каматна стапка Народна банка“, „дали ќе
+// порасне ратата“, „казнена камата 2027“, „граница на СВТ“.
+const SRC_K27 = {
+  racin: ['Рацин: Граѓаните со кредити може да здивнат, каматите засега остануваат непроменети (22.12.2026)',
+    'https://racin.mk/ekonomija/graganite-so-krediti-mozhe-da-zdivnat-kamatite-zasega-ostanuvaat-nepromeneti/'],
+  trn: ['ТРН: Народната банка не ги намалува каматите — ќе останат ли кредитите скапи и во 2027 година? (22.12.2026)',
+    'https://trn.mk/narodnata-banka-ne-gi-namaluva-kamatite-ke-ostanat-li-kreditite-skapi-i-vo-2027-godina/'],
+  pari: ['Пари: Народната банка ја задржа основната каматна стапка на 4,25 отсто (22.12.2026)',
+    'https://pari.com.mk/narodna-banka-ja-zadrza-osnovnata-kamatna-stapka/'],
+};
+const NBRM_DEC = { date: '2026-12-22', rate: '4,25', inflMonth: 'ноември', infl: '3,0', credit: '15,1', deposits: '8,8' };
+const K27_ASOF = '2026-12-31';
+
+// Пример: банкарски кредит 300.000 ден. на 60 месеци, со најниската СВТ кај банките што го покриваат
+const K27 = { amount: 300000, months: 60 };
+const k27Banks = banks.filter((i) => covers(i, K27.amount, K27.months));
+if (!k27Banks.length) throw new Error('guides.mjs: нема банка за 300.000 ден. на 60 месеци за водичот „Камати на кредити во 2027“');
+const k27Svt = range(k27Banks, (i) => i.svt);
+const k27Base = plan(K27.amount, k27Svt[0], K27.months);
+const k27Steps = [0.25, 0.5, 1].map((d) => {
+  const p = plan(K27.amount, k27Svt[0] + d, K27.months);
+  return { d, rate: k27Svt[0] + d, pay: p.payment, monthly: p.payment - k27Base.payment, total: p.cost - k27Base.cost };
+});
+const k27Step25 = k27Steps[0], k27Step1 = k27Steps[2];
+const k27Gap = plan(K27.amount, k27Svt[1], K27.months).cost - k27Base.cost;
+const ppTxt = (d) => String(d).replace('.', ',');
+function k27Table() {
+  const body = [`<tr><td>${pct(k27Svt[0])} (денес)</td><td class="num">${formatNumber(k27Base.payment)}</td><td class="num">0</td><td class="num"><strong>0</strong></td></tr>`,
+    ...k27Steps.map((r) => `<tr><td>${pct(r.rate)} (+${ppTxt(r.d)}${NB}п.п.)</td><td class="num">${formatNumber(r.pay)}</td><td class="num">+${formatNumber(r.monthly)}</td><td class="num"><strong>+${formatNumber(r.total)}</strong></td></tr>`)].join('\n');
+  return `<div class="table-wrap"><table class="fit">
+<thead><tr><th>Стапка</th><th class="num">Рата</th><th class="num">Разлика<br>месечно</th><th class="num">Разлика<br>до крајот</th></tr></thead>
+<tbody>
+${body}
+</tbody></table></div>`;
+}
+
+// Денешни трошоци: кредит од банка (300.000 / 60) и брз кредит од друштво (30.000 / 12)
+const k27Rows = [
+  [`${pct(k27Svt[0])}<br><span class="small">најниска кај банките</span>`, k27Svt[0]],
+  [`${pct(k27Svt[1])}<br><span class="small">највисока кај банките</span>`, k27Svt[1]],
+];
+const k27Quick = [
+  [`${pct(Q.finSvt[0])}<br><span class="small">најниска кај друштвата</span>`, Q.finSvt[0]],
+  [`${pct(Q.finSvt[1])}<br><span class="small">највисока кај друштвата</span>`, Q.finSvt[1]],
+];
+
+const kamatiNaKrediti2027 = {
+  slug: 'kamati-na-krediti-2027',
+  updated: '2026-12-31',
+  icon: '🗓️',
+  short: 'Камати на кредити во 2027',
+  title: 'Камати на кредити во 2027: што значи 4,25 % | KikoCredit',
+  h1: 'Камати на кредити во 2027: што одлучи Народната банка и колку чини твојот кредит',
+  description: `Народната банка ја задржа основната каматна стапка на ${NBRM_DEC.rate} %. Што значи тоа за ратата, табела колку расте ратата со повисока камата и граница на СВТ.`,
+  teaser: 'Основната каматна стапка остана 4,25 %, ЕЦБ ги зголеми своите камати. Што значи тоа за ратата и што се менува на 1 јануари.',
+  lead: `Народната банка на ${fmtDate(NBRM_DEC.date)} ја задржа основната каматна стапка на ${NBRM_DEC.rate}${NB}%, па во 2027 влегуваме без нова промена на основната каматна стапка. Таа одлука не ја менува автоматски ратата на твојот кредит: тоа зависи од договорот, дали каматата е фиксна или променлива. Подолу е колку чини кредит денес, колку би порасла ратата ако каматата порасне и што се менува на 1 јануари.`,
+  body: `<p class="small"><strong>Состојба на ${fmtDate(K27_ASOF)}.</strong> Според медиумите што ја пренесоа одлуката на Народната банка, соопштението на Европската централна банка, текстот на законите и објавените услови на давателите (последна проверка: ${fmtDate(DATA_UPDATED)}). Изворите се на дното.</p>
+
+<h2>Накратко</h2>
+<ul>
+<li>Народната банка на ${fmtDate(NBRM_DEC.date)} ја задржа <strong>основната каматна стапка на ${NBRM_DEC.rate}${NB}%</strong>. Годишната инфлација во ${NBRM_DEC.inflMonth} е ${NBRM_DEC.infl}${NB}%, а кредитите на приватниот сектор пораснале ${NBRM_DEC.credit}${NB}% за една година.</li>
+<li>ЕЦБ на ${fmtDate(ECB.date)} ги зголеми своите клучни камати за ${ECB.step} процентни поени. Тоа најдиректно ги засега кредитите со променлива камата врзана за ЕУРИБОР.</li>
+<li>Ако стапката на кредит од ${formatNumber(K27.amount)}${NB}ден. на ${K27.months} месеци порасне за 1 процентен поен, ратата расте за околу ${den(k27Step1.monthly)}.</li>
+<li>Законската казнена камата, а со неа и <strong>горната граница на СВТ</strong>, се утврдува за секое полугодие. Во ${PENALTY_RATE.periodShort} границата е ${pct(SVT_CAP)}.</li>
+</ul>
+
+<h2>Што одлучи Народната банка за каматите?</h2>
+<p>На седницата на ${fmtDate(NBRM_DEC.date)} Извршниот одбор на Народната банка ја задржа основната каматна стапка на <strong>${NBRM_DEC.rate}${NB}%</strong>. Според медиумите што ја пренесоа одлуката, годишната инфлација во ${NBRM_DEC.inflMonth} 2026 забавила на ${NBRM_DEC.infl}${NB}%, кредитите на приватниот сектор пораснале ${NBRM_DEC.credit}${NB}%, а депозитите ${NBRM_DEC.deposits}${NB}% на годишна основа.</p>
+<p>Основната каматна стапка е стапката со која Народната банка ја води монетарната политика; таа не е каматата на твојот кредит. Според медиумите, задржаната стапка значи дека од оваа одлука нема нов притисок за повисоки камати на денарските кредити.</p>
+
+<h2>Дали ќе ми порасне ратата во 2027?</h2>
+<p>Не автоматски. Што ќе се случи со твојата рата зависи од договорот:</p>
+<ul>
+<li><strong>Фиксна камата:</strong> стапката не се менува во договорениот период, па ни ратата.</li>
+<li><strong>Променлива камата:</strong> се усогласува според правилото во договорот (на пример, референтна стапка плус фиксен дел), на договорените датуми. Ако е врзана за ЕУРИБОР, зголемувањето на ЕЦБ може да се почувствува на следното усогласување.</li>
+</ul>
+<p>Кај кои банки каматата е фиксна за целиот рок, а кај кои само првите години: <a href="/vodici/fiksna-ili-promenliva-kamata/">Фиксна или променлива камата</a>.</p>
+
+<h2>Колку расте ратата ако каматата порасне?</h2>
+<p>Пример: кредит од <strong>${formatNumber(K27.amount)}${NB}ден. на ${K27.months} месеци</strong>, со ${pct(k27Svt[0])}, најниската СВТ кај банките што го даваат овој износ на овој рок. Колку би била ратата со повисока стапка за целиот рок (износите се во денари):</p>
+${k27Table()}
+<p>Повисока стапка за ${ppTxt(k27Step25.d)} процентни поени, колку што ЕЦБ ги зголеми своите камати, значи околу ${den(k27Step25.monthly)} повисока рата месечно на овој кредит.</p>
+<p class="small">Илустративен пример, не понуда на конкретен давател. Стапката е земена за целиот рок, исто како калкулаторот на почетната страница.</p>
+
+<h2>Колку чини кредит денес?</h2>
+<p>Кај ${S.nb} банки и штедилници што ги споредуваме СВТ е ${pctRange(S.bankSvt)}, а кај ${S.nf} финансиски друштва ${pctRange(S.finSvt)}. Кредит од <strong>${formatNumber(K27.amount)}${NB}ден. на ${K27.months} месеци</strong> кај банка (износите се во денари):</p>
+${costTable(K27.amount, K27.months, k27Rows)}
+<p>Брз кредит од <strong>${formatNumber(QUICK_AMOUNT)}${NB}ден. на ${QUICK_MONTHS} месеци</strong> кај финансиско друштво:</p>
+${costTable(QUICK_AMOUNT, QUICK_MONTHS, k27Quick)}
+<p class="small">${approxNote} ${dataNote}</p>
+<p>На кредитот од ${formatNumber(K27.amount)}${NB}ден., разликата меѓу најниската и највисоката СВТ кај банките е околу ${den(k27Gap)}, повеќе од она што би го донел пораст на стапката за 1 процентен поен (${den(k27Step1.total)}). Затоа пред нов кредит спореди ги понудите во <a href="/">калкулаторот</a> или во табелите: <a href="/krediti/banki/">банки и штедилници</a> · <a href="/krediti/finansiski-drustva/">финансиски друштва</a>.</p>
+
+<h2>Што се менува на 1 јануари: казнена камата и граница на СВТ</h2>
+<p>Законската казнена камата е референтната стапка на Народната банка зголемена за 8 процентни поени (член 266-а од Законот за облигационите односи) и се утврдува за секое полугодие. Таа ја плаќаш кога доцниш, ако договорот не предвидува друга стапка. Во ${PENALTY_RATE.period} изнесува <strong>${pct(PENALTY_RATE.rate)}</strong> годишно.</p>
+<p>Од неа зависи и горната граница на кредитите: СВТ смее да биде најмногу 5 пати поголема од законската казнена камата (член 20-а од Законот за заштита на потрошувачите при договори за потрошувачки кредити), што во ${PENALTY_RATE.periodShort} е <strong>${pct(SVT_CAP)}</strong>. Новата стапка за првото полугодие на 2027 ја објавува Народната банка; кога ќе биде објавена, бројките на KikoCredit ќе ги ажурираме.</p>
+<p>Ако доцниш со рата, повеќе: <a href="/vodici/brz-kredit-opomeni-i-troshoci-za-docnenje/">Брз кредит и доцнење со рата</a>.</p>
+
+<h2>Што да направиш ако имаш или планираш кредит?</h2>
+<ol>
+<li><strong>Погледни го договорот:</strong> дали каматата е фиксна, до кога, и од што зависи потоа.</li>
+<li><strong>Пресметај дали ќе можеш да плаќаш и повисока рата</strong>, ако каматата е променлива.</li>
+<li><strong>Спореди по СВТ и по вкупниот износ што го враќаш</strong>, не само по каматата. Повеќе: <a href="/vodici/shto-e-svt/">Што е СВТ</a>.</li>
+<li>Ако денес плаќаш висока СВТ, провери дали се исплати <a href="/vodici/refinansiranje-na-kredit/">рефинансирање</a>.</li>
+</ol>`,
+  faq: [
+    ['Колку е основната каматна стапка на Народната банка?', `${NBRM_DEC.rate}${NB}%. Народната банка ја задржа на тоа ниво на седницата на ${fmtDate(NBRM_DEC.date)}.`],
+    ['Дали ќе ми порасне ратата во 2027?', 'Не автоматски. Кај фиксна камата ратата не се менува во договорениот период. Кај променлива камата се менува според правилото во договорот, на договорените датуми.'],
+    ['Колку ќе порасне ратата ако каматата порасне за 1 процентен поен?', `За кредит од ${formatNumber(K27.amount)}${NB}ден. на ${K27.months} месеци со ${pct(k27Svt[0])}, ратата расте за околу ${den(k27Step1.monthly)} месечно (од ${formatNumber(k27Base.payment)} на ${formatNumber(k27Step1.pay)}${NB}ден.).`],
+    ['Колку смее да изнесува СВТ на кредит?', `Најмногу 5 пати законската казнена камата (член 20-а). Во ${PENALTY_RATE.periodShort} тоа е ${pct(SVT_CAP)}; границата се утврдува за секое полугодие.`],
+  ],
+  sources: [SRC_K27.racin, SRC_K27.trn, SRC_K27.pari, SRC_ECB.decision, SRC_ECB.racin, SRC.zzpdpk, SRC_DPI.zoo, SRC.nbrmPenalty],
+};
+
+export const GUIDES = [kamatiNaKrediti2027, brzKreditBezProverka, fiksnaPromenliva, brzKreditProverka, brzKreditOpomeni,kreditZaPraznici, noviPravila,altaBitola, osiguruvanjeDepoziti, brzKredit, shtoESvt, bankaIliDrustvo, najpovolen, kreditBezZhirant, kreditDoPlata, refinansiranje];
 export const guidePath = (g) => `/vodici/${g.slug}/`;
 
 // За тестови и проверка при build
