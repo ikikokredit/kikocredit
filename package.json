@@ -6,9 +6,11 @@
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
+    "test:apply": "node scripts/test-apply.mjs",
     "check:data": "node --input-type=module -e \"import('./src/institutions.js').then(m => console.log('OK —', m.activeInstitutions.length, 'активни даватели, проверени на', m.DATA_UPDATED))\""
   },
   "dependencies": {
+    "nodemailer": "^11.4.1",
     "pg": "^8.13.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"

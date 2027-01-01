@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { activeInstitutions, DATA_UPDATED_LABEL, typeLabel } from './institutions.js';
 import { calculateLoan, formatMKD, formatPct } from './loan.js';
 import { CONTACT, SOCIAL } from './contact.js';
@@ -6,15 +6,23 @@ import StatsView from './StatsView.jsx';
 import { FEATURED_GUIDES } from './featuredGuides.js';
 import { BRAND, mascotImg, wordmarkSvg, ICONS } from './brand.js';
 import { BANNER, BANNER_CSS, bannerInner } from './banner.js';
+import {
+  REQUESTS_MODE, CONSENT_VERSION, PRIVACY_PATH, acceptsRequests, consentText, cleanName, cleanPhone,
+} from './requests.js';
 
 // ============================================================================
 //  KikoCredit — споредба на потрошувачки кредити (банки + финансиски друштва)
-//  Тек: Износ + рата → Понуди (рати, камата, вкупен трошок) → „Аплицирај" ги носи
-//  посетителите на страницата на институцијата. Не се собираат лични податоци;
-//  се брои само анонимен клик (институција, износ, рата) за статистика.
+//  Тек: Износ + рата → Понуди (рати, камата, вкупен трошок) → „Аплицирај".
+//  Кај давател со `leadEmail` (src/institutions.js) „Аплицирај" отвора краток формулар — име и
+//  презиме, телефон и согласност — и барањето оди на службената е-пошта на давателот
+//  (api/apply.js). Името и телефонот не се чуваат. Кај другите даватели „Аплицирај" е линк кон
+//  нивната страница, како и порано. За споредбата не се внесуваат лични податоци; се брои само
+//  анонимен клик (институција, износ, рата) за статистика.
+//  Правила и текст на согласноста: src/requests.js. Политика за приватност: /privatnost/.
 // ============================================================================
 
 const CLICKS_ENDPOINT = '/api/clicks';
+const APPLY_ENDPOINT = '/api/apply';
 
 // calculateLoan, formatMKD и formatPct се во ./loan.js (истите ги користат и статичните страници)
 
@@ -62,12 +70,18 @@ const FILTERS = [
   { key: 'finance', label: '💳 Друштва' },
 ];
 
+// Барањата преку „Аплицирај“ (src/requests.js). Додека се исклучени (продукција без поставена
+// е-пошта), сајтот работи и пишува како порано: „Аплицирај“ е само линк и нема лични податоци.
+const REQ_ON = REQUESTS_MODE !== 'off';
+
 // Знаци на доверба на почетната. Секоја реченица мора да е точна — ако се смени моделот
 // (на пр. провизија од давателите), прво смени го текстот тука.
 const TRUST = [
   { icon: 'shield', title: 'Независна споредба', text: 'Не сме банка ни финансиско друштво и не даваме кредити.' },
   { icon: 'scale', title: 'Подредено по вкупен трошок', text: 'Давателите не плаќаат за местото во листата.' },
-  { icon: 'lock', title: 'Без лични податоци', text: 'Не бараме име, телефон ни матичен број.' },
+  REQ_ON
+    ? { icon: 'lock', title: 'Споредба без лични податоци', text: 'Име и телефон внесуваш само ако испратиш барање до давател. Не ги чуваме.' }
+    : { icon: 'lock', title: 'Без лични податоци', text: 'Не бараме име, телефон ни матичен број.' },
   { icon: 'check', title: 'Проверени услови', text: `Од официјалните страници на давателите. Ажурирано: ${DATA_UPDATED_LABEL}.` },
 ];
 
@@ -75,7 +89,9 @@ const HOW = [
   // „кредитниот калкулатор“: проба од 20.12.2026 — зборот „калкулатор“ дотогаш го немаше на почетната
   { title: 'Внеси износ и рата', text: 'Во кредитниот калкулатор внеси колку ти треба и колку можеш да плаќаш месечно.' },
   { title: 'Спореди ги понудите', text: 'Број на рати, СВТ и вкупно за враќање кај секој давател.' },
-  { title: 'Аплицирај кај давателот', text: 'Те водиме на неговата страница; кредитот го склучуваш директно со него.' },
+  { title: 'Аплицирај кај давателот', text: REQ_ON
+    ? 'Барањето го праќаш преку нас или на неговата страница; кредитот го склучуваш директно со него.'
+    : 'Те водиме на неговата страница; кредитот го склучуваш директно со него.' },
 ];
 
 const CustomerView = ({ onAdminClick }) => {
@@ -84,6 +100,14 @@ const CustomerView = ({ onAdminClick }) => {
   const [monthlyPayment, setMonthlyPayment] = useState('');
   const [results, setResults] = useState([]);
   const [filter, setFilter] = useState('all');
+  const [requestFor, setRequestFor] = useState(null); // понудата за која е отворен формуларот за барање
+  // Кај давател со формулар „Аплицирај“ и линкот кон неговата страница се бројат како еден клик.
+  const tracked = useRef(new Set());
+  const trackOnce = (offer) => {
+    if (tracked.current.has(offer.id)) return;
+    tracked.current.add(offer.id);
+    trackClick(offer, parseFloat(amount), parseFloat(monthlyPayment));
+  };
 
   const handleCalculate = () => {
     const amt = parseFloat(amount);
@@ -114,6 +138,7 @@ const CustomerView = ({ onAdminClick }) => {
       return;
     }
 
+    tracked.current = new Set();
     setResults(calculatedResults);
     setFilter('all');
     setStep(2);
@@ -278,7 +303,9 @@ const CustomerView = ({ onAdminClick }) => {
             <span style={styles.disclaimerIcon} dangerouslySetInnerHTML={{ __html: ICONS.scale(20) }} />
             <p style={styles.disclaimerText}>
               Понудите се подредени по <strong>најнизок вкупен трошок</strong>; давателите не плаќаат за местото во листата.
-              Со клик на „Аплицирај" одиш на страницата на институцијата; конечните услови се договараат директно со неа.
+              {REQ_ON
+                ? 'Со „Аплицирај" го праќаш барањето до институцијата или одиш на нејзината страница; конечните услови се договараат директно со неа.'
+                : 'Со клик на „Аплицирај" одиш на страницата на институцијата; конечните услови се договараат директно со неа.'}
               <br/><small style={{opacity: 0.8}}>Ажурирано: {DATA_UPDATED_LABEL}</small>
             </p>
           </div>
@@ -345,15 +372,32 @@ const CustomerView = ({ onAdminClick }) => {
                 <span style={styles.totalAmount}>{formatMKD(offer.totalPayment)}</span>
               </div>
 
-              <a
-                href={offer.applyUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                onClick={() => trackClick(offer, amt, payment)}
-                style={styles.selectButton}
-              >
-                Аплицирај кај {offer.name}{'\u00A0'}→
-              </a>
+              {REQ_ON && acceptsRequests(offer) ? (
+                <>
+                  <button type="button" onClick={() => { trackOnce(offer); setRequestFor(offer); }} style={styles.selectButton}>
+                    Аплицирај кај {offer.name}{'\u00A0'}→
+                  </button>
+                  <a
+                    href={offer.applyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    onClick={() => trackOnce(offer)}
+                    style={styles.altLink}
+                  >
+                    или оди на страницата на {offer.name}{'\u00A0'}↗
+                  </a>
+                </>
+              ) : (
+                <a
+                  href={offer.applyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  onClick={() => trackClick(offer, amt, payment)}
+                  style={styles.selectButton}
+                >
+                  Аплицирај кај {offer.name}{'\u00A0'}→
+                </a>
+              )}
               {!offer.svtVerified && (
                 <p style={styles.svtNote}>* СВТ не е објавена на сајтот на институцијата — пресметката е приближна.</p>
               )}
@@ -378,6 +422,8 @@ const CustomerView = ({ onAdminClick }) => {
         <p style={styles.footerContact}>
           <a href="/za-nas/" style={styles.footerLink}>За KikoCredit</a>
           {' · '}
+          <a href={PRIVACY_PATH} style={styles.footerLink}>Приватност</a>
+          {' · '}
           <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer" style={styles.footerLink}>Facebook</a>
           {' · '}
           <a href={SOCIAL.instagram} target="_blank" rel="noopener noreferrer" style={styles.footerLink}>Instagram</a>
@@ -385,9 +431,147 @@ const CustomerView = ({ onAdminClick }) => {
       </footer>
       </div>
 
+      {requestFor && (
+        <RequestForm offer={requestFor} amount={amt} monthlyPayment={payment} onClose={() => setRequestFor(null)} />
+      )}
+
       {/* Летечки банер на дното на екранот (текст, изглед и правила: src/banner.js) */}
       <style dangerouslySetInnerHTML={{ __html: BANNER_CSS }} />
       <aside className="kb" aria-label={BANNER.badge} dangerouslySetInnerHTML={{ __html: bannerInner() }} />
+    </div>
+  );
+};
+
+// ── Барање до давател ───────────────────────────────────────────────────────
+// Име и презиме + телефон + согласност. Податоците одат на серверот само при „Испрати“, а оттаму
+// на службената е-пошта на давателот; не се чуваат (api/apply.js). Ништо од ова не оди во
+// Google Analytics — таму се бележи само дека е испратено барање (давател, износ, рати).
+const RequestForm = ({ offer, amount, monthlyPayment, onClose }) => {
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [trap, setTrap] = useState('');        // honeypot: луѓето не го гледаат ова поле
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(null);      // { requestNo, test }
+  const sheetRef = useRef(null);
+
+  useEffect(() => {
+    if (sheetRef.current) sheetRef.current.focus();
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (sending) return;
+    if (!cleanName(fullName)) { setError('Внеси име и презиме.'); return; }
+    if (!cleanPhone(phone)) { setError('Внеси важечки телефонски број.'); return; }
+    if (!consent) { setError('Означи ја согласноста за да го испратиме барањето.'); return; }
+    setSending(true);
+    setError('');
+    try {
+      const res = await fetch(APPLY_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          institutionId: offer.id, amount, monthlyPayment, fullName, phone,
+          consent: true, consentVersion: CONSENT_VERSION, website: trap,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'Барањето не е испратено. Обиди се повторно.');
+      } else {
+        setDone({ requestNo: data.requestNo, test: !!data.test });
+        setFullName('');
+        setPhone('');
+        if (!data.test) {
+          try {
+            if (typeof window.gtag === 'function') {
+              window.gtag('event', 'apply_request', {
+                institution: offer.name, institution_type: offer.type, loan_amount: amount, months: offer.months,
+              });
+            }
+          } catch (err) { /* мерењето никогаш не го блокира корисникот */ }
+        }
+      }
+    } catch (err) {
+      setError('Нема врска со серверот. Обиди се повторно.');
+    }
+    setSending(false);
+  };
+
+  const test = REQUESTS_MODE === 'test';
+
+  return (
+    <div style={styles.overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={sheetRef} tabIndex={-1} style={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="rq-title">
+        <div style={styles.sheetHead}>
+          <h2 id="rq-title" style={styles.sheetTitle}>{done ? 'Барањето е испратено' : `Барање до ${offer.name}`}</h2>
+          <button type="button" onClick={onClose} style={styles.sheetClose} aria-label="Затвори">✕</button>
+        </div>
+
+        {done ? (
+          <div>
+            {done.test && <p style={styles.testNote}>ПРОБА: ова е преглед на сајтот. Барањето не стигна до давателот.</p>}
+            <p style={styles.sheetText}>
+              Твоето барање за <strong>{formatMKD(amount)}</strong> е испратено до <strong>{offer.name}</strong>.
+              Ќе те контактираат на телефонот што го внесе.
+            </p>
+            <p style={styles.requestNo}>Број на барање: <strong>{done.requestNo}</strong></p>
+            <p style={styles.sheetSmall}>
+              Ако не ти се јават за два работни дена, јави им се{offer.phone ? <> на <a href={`tel:${offer.phone}`} style={styles.footerLink}>{offer.phone}</a></> : ''} и
+              кажи го бројот на барањето. За кредитот одлучува {offer.name}.
+            </p>
+            <button type="button" onClick={onClose} style={styles.primaryButton}>Во ред</button>
+          </div>
+        ) : (
+          <form onSubmit={submit} noValidate>
+            {test && <p style={styles.testNote}>ПРОБА: ова е преглед на сајтот. Барањето нема да стигне до давателот.</p>}
+            <p style={styles.sheetText}>
+              <strong>{formatMKD(amount)}</strong> · {offer.months} рати по {formatMKD(monthlyPayment)}
+              <br />Внеси име и телефон, а од {offer.name} ќе те контактираат.
+            </p>
+
+            <div style={styles.inputGroup}>
+              <label htmlFor="rq-name" style={styles.label}>Име и презиме</label>
+              <input id="rq-name" type="text" autoComplete="name" value={fullName} maxLength={80}
+                onChange={(e) => setFullName(e.target.value)} style={styles.input} />
+            </div>
+            <div style={styles.inputGroup}>
+              <label htmlFor="rq-phone" style={styles.label}>Телефон</label>
+              <input id="rq-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} maxLength={24}
+                onChange={(e) => setPhone(e.target.value)} placeholder="07X XXX XXX" style={styles.input} />
+            </div>
+            <div style={styles.trap} aria-hidden="true">
+              <label htmlFor="rq-website">Веб-страница</label>
+              <input id="rq-website" type="text" name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
+            </div>
+
+            <label style={styles.consentRow}>
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={styles.consentBox} />
+              <span>{consentText(offer.name)}</span>
+            </label>
+            <p style={styles.sheetSmall}>
+              KikoCredit не ги чува твоето име и телефон. Согласноста можеш да ја повлечеш во секое време.
+              Повеќе: <a href={PRIVACY_PATH} target="_blank" rel="noopener" style={styles.footerLink}>Политика за приватност</a>.
+            </p>
+
+            {error && <p style={styles.formError} role="alert">{error}</p>}
+
+            <button type="submit" disabled={sending} style={{ ...styles.primaryButton, opacity: sending ? 0.7 : 1 }}>
+              {sending ? 'Се испраќа…' : 'Испрати барање'}
+            </button>
+            <a href={offer.applyUrl} target="_blank" rel="noopener noreferrer nofollow" style={styles.altLink}>
+              или аплицирај на страницата на {offer.name}{'\u00A0'}↗
+            </a>
+          </form>
+        )}
+      </div>
     </div>
   );
 };
@@ -413,7 +597,7 @@ export default function KikoApp() {
   return (
     <div style={styles.app}>
       {view === 'admin' ? (
-        <StatsView onClose={closeAdmin} endpoint={CLICKS_ENDPOINT} />
+        <StatsView onClose={closeAdmin} endpoint={CLICKS_ENDPOINT} requestsEndpoint={APPLY_ENDPOINT} />
       ) : (
         <CustomerView onAdminClick={openAdmin} />
       )}
@@ -467,7 +651,7 @@ const styles = {
   },
   primaryButton: {
     width: '100%', padding: '17px', fontSize: '18px', fontWeight: '700', color: '#fff', background: BRAND.primary,
-    border: 'none', borderRadius: '12px', cursor: 'pointer', marginTop: '8px',
+    border: 'none', borderRadius: '12px', cursor: 'pointer', marginTop: '8px', fontFamily: 'inherit',
   },
   legalNote: { margin: '14px 0 0', fontSize: '12px', color: BRAND.muted, textAlign: 'center', lineHeight: 1.45 },
 
@@ -546,8 +730,34 @@ const styles = {
   selectButton: {
     display: 'block', width: '100%', padding: '13px 12px', fontSize: '16px', fontWeight: '700', color: '#fff', background: BRAND.primary,
     border: 'none', borderRadius: '12px', cursor: 'pointer', textAlign: 'center', textDecoration: 'none', boxSizing: 'border-box',
+    fontFamily: 'inherit', lineHeight: 1.3,
   },
   svtNote: { margin: '10px 0 0', fontSize: '11.5px', color: BRAND.muted, lineHeight: 1.4 },
+  altLink: { display: 'block', marginTop: '10px', fontSize: '13.5px', fontWeight: '600', color: BRAND.primary, textAlign: 'center', textDecoration: 'underline' },
+
+  // ── формулар за барање до давател ──
+  overlay: {
+    position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(20,38,58,0.6)', display: 'flex',
+    alignItems: 'center', justifyContent: 'center', padding: '12px', boxSizing: 'border-box',
+  },
+  sheet: {
+    background: '#fff', borderRadius: '16px', width: '100%', maxWidth: '456px', maxHeight: '94vh', overflowY: 'auto',
+    padding: '20px', boxSizing: 'border-box', boxShadow: '0 20px 50px rgba(10,25,45,0.4)', outline: 'none',
+  },
+  sheetHead: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', marginBottom: '10px' },
+  sheetTitle: { margin: 0, fontSize: '20px', fontWeight: '800', color: BRAND.ink, lineHeight: 1.25 },
+  sheetClose: {
+    flexShrink: 0, width: '36px', height: '36px', borderRadius: '50%', background: '#fff', border: `1px solid ${BRAND.border}`,
+    color: BRAND.text, fontSize: '16px', cursor: 'pointer', fontFamily: 'inherit',
+  },
+  sheetText: { margin: '0 0 16px', fontSize: '14.5px', color: BRAND.text, lineHeight: 1.5 },
+  sheetSmall: { margin: '10px 0 0', fontSize: '12.5px', color: BRAND.muted, lineHeight: 1.45 },
+  requestNo: { margin: '0 0 4px', padding: '12px 14px', background: BRAND.successSoft, borderRadius: '12px', fontSize: '15px', color: BRAND.ink, textAlign: 'center' },
+  consentRow: { display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13.5px', color: BRAND.text, lineHeight: 1.45, cursor: 'pointer' },
+  consentBox: { flexShrink: 0, width: '22px', height: '22px', margin: '1px 0 0', accentColor: BRAND.primary },
+  formError: { margin: '12px 0 0', padding: '10px 12px', background: '#FDECEA', color: BRAND.danger, borderRadius: '10px', fontSize: '13.5px' },
+  testNote: { margin: '0 0 12px', padding: '8px 12px', background: '#FFF4E5', color: '#8A4B08', borderRadius: '10px', fontSize: '12.5px', fontWeight: '600' },
+  trap: { position: 'absolute', left: '-9999px', width: '1px', height: '1px', overflow: 'hidden' },
   backButton: {
     width: '100%', padding: '14px', fontSize: '16px', fontWeight: '600', color: BRAND.primary, background: '#fff',
     border: `2px solid ${BRAND.border}`, borderRadius: '12px', cursor: 'pointer',

@@ -14,6 +14,11 @@
 //    svtVerified   – true само ако СВТ е прочитана од сајтот (репрезентативен пример/тарифник);
 //                    false = објавена не е, па е употребена номиналната или последната позната
 //    applyUrl      – страница на институцијата каде клиентот аплицира (копчето „Аплицирај")
+//    leadEmail     – (опционално) службена е-пошта на давателот на која одат барањата од формуларот
+//                    „Аплицирај“ (src/requests.js, api/apply.js). САМО адреса прочитана од официјалната
+//                    страница на давателот (`leadEmailSource`, датум `leadEmailVerifiedAt`) — на неа
+//                    одат име и телефон на корисници. Без `leadEmail` „Аплицирај“ е линк кон `applyUrl`.
+//                    Ако давателот побара да не добива барања → избриши ги трите полиња.
 //    verifiedAt    – датум на последна проверка (ISO)
 //    source        – страница од која се проверени податоците
 //    slug          – стабилен дел од адресата: kikocredit.com/krediti/<slug>/ (не се менува)
@@ -58,6 +63,7 @@ export const financialInstitutions = [
     minAmount: 10000, maxAmount: 300000, minMonths: 6, maxMonths: 48,
     interestRate: 9.0, svt: 40.0, svtVerified: false,
     applyUrl: 'https://solidus.mk/Apply', website: 'solidus.mk', phone: '071231202',
+    leadEmail: 'info@solidus.mk', leadEmailSource: 'https://solidus.mk/PotrosuvackiKredit', leadEmailVerifiedAt: '2027-01-01',
     verifiedAt: '2026-12-28', source: 'https://solidus.mk/PotrosuvackiKredit',
     notes: 'Потрошувачки кредит од 10.000 до 300.000 ден., рок од 6 до 48 месеци. Каматата и СВТ не се објавени на сајтот — прикажаната СВТ е последната позната вредност. Еднократен надомест за обработка 5 % (тарифник).',
     internalNote: 'Други страници на сајтот (Crediting, meta) уште пишуваат „до 180.000". Старата /apliciraj/ е празна страница.',
@@ -67,6 +73,7 @@ export const financialInstitutions = [
     minAmount: 6000, maxAmount: 300000, minMonths: 2, maxMonths: 30,
     interestRate: 9.0, svt: 45.0, svtVerified: false,
     applyUrl: 'https://krediti.com.mk/', website: 'krediti.com.mk', phone: '15007',
+    leadEmail: 'info@mintsn.mk', leadEmailSource: 'https://krediti.com.mk', leadEmailVerifiedAt: '2027-01-01',
     verifiedAt: '2026-12-28', source: 'https://krediti.com.mk',
     notes: 'Кредити од 6.000 до 300.000 ден. Рок за потрошувачкиот кредит и СВТ не се објавени — прикажаните вредности се приближни. Надомест за одобрување 0–13 % според кредитот.',
     internalNote: 'Страницата „услови при аплицирање" наведува 100–30.000 EUR и 2–240 мес. (веројатно сите производи) — макс. рок за рачна проверка.',
@@ -76,6 +83,7 @@ export const financialInstitutions = [
     minAmount: 15000, maxAmount: 120000, minMonths: 1, maxMonths: 24,
     interestRate: 9.0, svt: 48.0, svtVerified: false,
     applyUrl: 'https://onefinance.mk/', website: 'onefinance.mk', phone: '022720072',
+    leadEmail: 'info@onefinance.mk', leadEmailSource: 'https://onefinance.mk', leadEmailVerifiedAt: '2027-01-01',
     verifiedAt: '2026-12-28', source: 'https://onefinance.mk',
     notes: 'Кредити од 15.000 до 120.000 ден., рок од 1 до 24 месеци. СВТ не е објавена; месечен надомест за издавање и администрирање 4,5 % од главнината (тарифник). Апликацијата е на почетната страница.',
   },
@@ -84,6 +92,7 @@ export const financialInstitutions = [
     minAmount: 10000, maxAmount: 250000, minMonths: 4, maxMonths: 30,
     interestRate: 2.0, svt: 57.54, svtVerified: true,
     applyUrl: 'https://moneymax.mk/', website: 'moneymax.mk', phone: '046230233',
+    leadEmail: 'info@moneymax.mk', leadEmailSource: 'https://moneymax.mk/', leadEmailVerifiedAt: '2027-01-01',
     verifiedAt: '2026-12-28', source: 'https://www.moneymax.mk/loans/01997af5-49f6-7236-87a4-ceeaa74e53de/potrosuvacki-kredit',
     notes: 'ФД Монимакс Финансиско ДООЕЛ Охрид. Потрошувачки кредит од 10.000 до 250.000 ден., од 4 до 30 месечни рати според износот; договорна камата 2 % годишно (фиксна). Реп. пример: 30.000 ден. / 12 мес. без брза обработка → рата 2.959, еднократен надомест 1.980 (се одбива од исплатата) + месечни трошоци 432, вкупно за враќање 35.508; СВТ 57,54 %. Опционалната брза обработка (според тарифникот) дополнително ги зголемува трошоците.',
     internalNote: '19.10.2026: сајтот е JS — читливи само „до 250.000" и „до 30 месеци". 30.11.2026: тарифник https://www.moneymax.mk/tarifnik (опсези од 10.000, 4–30 рати); камата 10 → 2 %. 07.12.2026: страницата на производот објавува реп. пример со СВТ 57,54 % → svt 50 (проценка) → 57,54, svtVerified: true; мин. 10.000, 4–30 рати.',
@@ -93,6 +102,7 @@ export const financialInstitutions = [
     minAmount: 3000, maxAmount: 250000, minMonths: 2, maxMonths: 120,
     interestRate: 9.0, svt: 52.0, svtVerified: false,
     applyUrl: 'https://www.mojkredit.mk/#loan-calculator', website: 'mojkredit.mk', phone: '023223309',
+    leadEmail: 'office@mojkredit.mk', leadEmailSource: 'https://www.mojkredit.mk/', leadEmailVerifiedAt: '2027-01-01',
     verifiedAt: '2026-12-28', source: 'https://www.mojkredit.mk/',
     notes: 'СВТ не е објавена; тарифникот содржи само надоместоци за доцнење.',
   },
@@ -126,6 +136,7 @@ export const financialInstitutions = [
     minAmount: 5000, maxAmount: 150000, minMonths: 3, maxMonths: 16,
     interestRate: 36.0, svt: 59.68, svtVerified: true,
     applyUrl: 'https://fixcredit.mk/#calculator', website: 'fixcredit.mk', phone: '025120002',
+    leadEmail: 'info@fixcredit.mk', leadEmailSource: 'https://fixcredit.mk', leadEmailVerifiedAt: '2027-01-01',
     verifiedAt: '2026-12-28', source: 'https://fixcredit.mk',
     notes: 'Потрошувачки кредит до 150.000 ден., рок од 3 до 16 месеци. Реп. пример: 10.000 ден. / 3 мес. → камата 400 + адм. трошок 600 = 11.000; СВТ 59,68 %. Сајтот нуди и прв кредит со 0 % камата (условите не се наведени).',
     internalNote: 'Номиналната стапка (поранешни „3 % месечно") веќе не е објавена; interestRate 36 е стара вредност (информативно). Рок: картичка 3–16 мес., калкулатор 3–24 мес. — задржано 16. 28.12.2026: нов реп. пример за кредит на рати (камата 400 + адм. 600 = 11.000, СВТ 59,68 %; порано 828 + 800 = 11.628, СВТ 57 %). Кредит до плата: 10.000 / 1 мес., 3 %, вкупно 10.375, СВТ 56,44 %.',
@@ -152,6 +163,7 @@ export const financialInstitutions = [
     minAmount: 3000, maxAmount: 200000, minMonths: 1, maxMonths: 36,
     interestRate: 9.0, svt: 59.33, svtVerified: true,
     applyUrl: 'https://credissimo.mk/', website: 'credissimo.mk', phone: '15020',
+    leadEmail: 'support@credissimo.mk', leadEmailSource: 'https://credissimo.mk/', leadEmailVerifiedAt: '2027-01-01',
     verifiedAt: '2026-12-28', source: 'https://credissimo.mk/mk/plus',
     notes: '„Credissimo плус": од 6.000 до 200.000 ден., на рати од 3 до 36 месеци. Реп. пример: 30.000 / 6 мес., 9 % фиксна → рата 5.715, камата 792 + трошоци 3.498 = 34.290; СВТ 59,33 %. Првиот кредит (за нови клиенти, до 30.000 / 3 мес.) е бескаматен ако се врати во грејс-периодот.',
   },
@@ -308,6 +320,12 @@ for (const i of financialInstitutions) {
   if (!/^https?:\/\//.test(i.applyUrl)) throw new Error(`${i.name}: невалиден applyUrl`);
   if (!TYPE_LABELS[i.type]) throw new Error(`${i.name}: непознат type ${i.type}`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(i.slug || '')) throw new Error(`${i.name}: невалиден slug`);
+  // Адресата за барања носи лични податоци на корисници: мора да има извор и датум на проверка.
+  if (i.leadEmail != null) {
+    if (!/^[a-z0-9._-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(i.leadEmail)) throw new Error(`${i.name}: невалидна leadEmail`);
+    if (!/^https:\/\//.test(i.leadEmailSource || '')) throw new Error(`${i.name}: leadEmail без извор (leadEmailSource)`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.leadEmailVerifiedAt || '')) throw new Error(`${i.name}: leadEmail без датум на проверка (leadEmailVerifiedAt)`);
+  }
 }
 if (new Set(financialInstitutions.map(i => i.slug)).size !== financialInstitutions.length) {
   throw new Error('slug мора да биде единствен за секој давател');

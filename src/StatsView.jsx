@@ -6,6 +6,8 @@ import { BRAND, mascotImg, wordmarkSvg } from './brand.js';
 //  Статистика — kikocredit.com/#admin (или копчето ⚙️)
 //  Покажува кои институции добиваат кликови: „Аплицирај" во калкулаторот (со износ и рата)
 //  и „Оди на страницата на X" на страниците на давателите (само институцијата).
+//  Од 01.01.2027 и барањата испратени до давателите преку формуларот „Аплицирај" (/api/apply):
+//  број на барање, давател, износ, рок и време — без име и телефон, кои не се чуваат.
 //  Нема лични податоци. Лозинката се проверува на серверот (env ADMIN_PASSWORD).
 // ============================================================================
 
@@ -26,16 +28,26 @@ const encodeToken = (pw) => {
   return 'b64:' + btoa(bin);
 };
 
-export default function StatsView({ onClose, endpoint }) {
+export default function StatsView({ onClose, endpoint, requestsEndpoint }) {
   const [token, setToken] = useState('');
   const [checking, setChecking] = useState(() => { try { return !!sessionStorage.getItem(TOKEN_KEY); } catch { return false; } });
   const [password, setPassword] = useState('');
   const [data, setData] = useState(null);
+  const [requests, setRequests] = useState(null); // барања до давателите (без лични податоци)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const authHeaders = (t = token) => ({ Authorization: `Bearer ${encodeToken(t)}` });
-  const forget = () => { try { sessionStorage.removeItem(TOKEN_KEY); } catch {} setToken(''); setData(null); };
+  const forget = () => { try { sessionStorage.removeItem(TOKEN_KEY); } catch {} setToken(''); setData(null); setRequests(null); };
+
+  // Барањата се вчитуваат одделно; ако не успее, статистиката на кликови останува како што е.
+  const loadRequests = async (t) => {
+    if (!requestsEndpoint) return;
+    try {
+      const res = await fetch(requestsEndpoint, { headers: authHeaders(t) });
+      setRequests(res.ok ? await res.json() : null);
+    } catch (e) { setRequests(null); }
+  };
 
   // Проверува лозинка кај серверот; враќа true само при успех.
   const verify = async (t) => {
@@ -46,6 +58,7 @@ export default function StatsView({ onClose, endpoint }) {
       if (!res.ok) { setError(`Грешка ${res.status}`); return false; }
       setData(await res.json());
       setError('');
+      loadRequests(t);
       return true;
     } catch (e) {
       setError('Серверот не одговара.');
@@ -152,6 +165,38 @@ export default function StatsView({ onClose, endpoint }) {
             </div>
           )}
 
+          {requests && (
+            <div style={s.card}>
+              <h3 style={s.h3}>Барања испратени до давателите</h3>
+              <p style={s.reqLine}>
+                Вкупно: <b>{requests.totals?.sent ?? 0}</b> · 30 дена: <b>{requests.totals?.sent30 ?? 0}</b> · 7 дена: <b>{requests.totals?.sent7 ?? 0}</b> · денес: <b>{requests.totals?.today ?? 0}</b>
+                {requests.totals?.failed ? <> · неиспратени: <b style={{ color: BRAND.danger }}>{requests.totals.failed}</b></> : null}
+              </p>
+              {requests.mode !== 'live' && (
+                <p style={s.reqNote}>{requests.mode === 'off' ? 'Барањата се исклучени: е-поштата не е поставена (SMTP_* и MAIL_FROM на Vercel).' : 'Ова не е продукција: барањата не одат до давателите.'}</p>
+              )}
+              {(requests.byInstitution || []).filter(r => r.sent > 0).map(r => (
+                <div key={r.institution_id} style={s.recentRow}>
+                  <span style={s.recentTime}>{r.sent} барања</span>
+                  <span style={s.recentName}>{r.institution_name}</span>
+                  <span style={s.recentVals}>30 дена: {r.sent30} · просечно {formatMKD(r.avg_amount)} на {r.avg_months ?? '—'} мес. · последно {formatDate(r.last_request)}</span>
+                </div>
+              ))}
+              {(requests.recent || []).length > 0 && <h3 style={{ ...s.h3, marginTop: '16px' }}>Последни барања</h3>}
+              {(requests.recent || []).slice(0, 30).map(r => (
+                <div key={r.request_no} style={s.recentRow}>
+                  <span style={s.recentTime}>{formatDate(r.created_at)}</span>
+                  <span style={s.recentName}>{r.institution_name} · {r.request_no}</span>
+                  <span style={s.recentVals}>
+                    {formatMKD(r.amount)} · {formatMKD(r.monthly_payment)} × {r.months ?? '—'} · {r.device === 'mobile' ? '📱' : '💻'}
+                    {r.status !== 'sent' && <b style={{ color: BRAND.danger }}> · {r.status === 'failed' ? 'не е испратено' : 'во тек'}</b>}
+                  </span>
+                </div>
+              ))}
+              {(requests.recent || []).length === 0 && <p style={{ margin: 0, color: '#666', textAlign: 'center' }}>Сè уште нема барања.</p>}
+            </div>
+          )}
+
           <div style={s.card}>
             <h3 style={s.h3}>По институција</h3>
             {(!data?.byInstitution || data.byInstitution.length === 0) && (
@@ -228,6 +273,8 @@ const s = {
   statLabel: { fontSize: '11.5px', color: BRAND.muted },
   sourceLine: { margin: '0 0 14px', padding: '10px 14px', background: '#fff', border: `1px solid ${BRAND.border}`, borderRadius: '14px', fontSize: '13px', color: BRAND.text, textAlign: 'center' },
   toolbar: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' },
+  reqLine: { margin: '0 0 10px', fontSize: '14px', color: BRAND.text },
+  reqNote: { margin: '0 0 10px', padding: '8px 12px', background: '#FFF4E5', color: '#8A4B08', borderRadius: '10px', fontSize: '12.5px' },
   bars: { display: 'flex', alignItems: 'flex-end', gap: '4px', height: '100px', overflowX: 'auto' },
   barCol: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', minWidth: '18px', flex: 1 },
   bar: { width: '100%', background: BRAND.primary, borderRadius: '4px 4px 0 0' },
