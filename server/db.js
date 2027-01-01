@@ -24,8 +24,8 @@ export function getPool() {
 }
 
 // Лозинката стигнува base64-кодирана (`Bearer b64:…`) — HTTP заглавијата не трпат кирилица.
-export function isAuthorized(req) {
-  const expected = process.env.ADMIN_PASSWORD || '';
+export function isAuthorized(req, env = process.env) {
+  const expected = env.ADMIN_PASSWORD || '';
   const header = req.headers['authorization'] || '';
   let given = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (given.startsWith('b64:')) {

@@ -13,3 +13,6 @@ export const SOCIAL = {
   facebook: 'https://www.facebook.com/105269777789736',
   instagram: 'https://www.instagram.com/kikocredit/',
 };
+
+// Пристап за даватели (src/PartnerView.jsx): линк во подножјето и во пораките до давателите.
+export const PARTNER_PATH = '/#partner';

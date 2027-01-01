@@ -25,7 +25,16 @@
 //    notes         – услови, ограничувања, што не е потврдено. ЈАВНО: се прикажува на
 //                    страницата на давателот, па се пишува за корисници
 //    internalNote  – (опционално) работна забелешка, НЕ се прикажува никаде
+//
+//  Услови внесени од самиот давател (пристап за даватели, од 01.01.2027): одобрените промени не се
+//  впишуваат овде, туку при build се ставаат ВРЗ овие податоци (src/overrides.js). Таков давател
+//  во `financialInstitutions` има `lenderEntered` (датум) и неговите камата, СВТ, износ и рок. Ако
+//  внел и е-пошта за барања, има `leadEmailByLender: true` — самата адреса не е во кодот ни на
+//  сајтот, туку само во базата. Листата подолу (`BASE_INSTITUTIONS`) останува она што го проверуваме ние.
 // ============================================================================
+
+import { applyLenderOverrides } from './overrides.js';
+import { LENDER_OVERRIDES, LENDER_PAUSED } from './lender-overrides.generated.js';
 
 export const DATA_UPDATED = '2026-12-28';
 export const DATA_UPDATED_LABEL = 'Декември 2026';
@@ -39,7 +48,7 @@ export const TYPE_LABELS = {
   finance: '💳 Фин. друштво',
 };
 
-export const financialInstitutions = [
+const BASE_INSTITUTIONS = [
   // ───────────────────────────── ФИНАНСИСКИ ДРУШТВА ─────────────────────────────
   {
     id: 1, slug: 'iute-kredit', active: true, type: 'finance', name: 'Иуте Кредит', logo: '⚡',
@@ -309,7 +318,13 @@ export const financialInstitutions = [
   },
 ];
 
+// Основните податоци + одобрените услови што ги внеле самите даватели (види погоре).
+export const financialInstitutions = applyLenderOverrides(BASE_INSTITUTIONS, LENDER_OVERRIDES, LENDER_PAUSED);
+export const baseInstitutions = BASE_INSTITUTIONS;
+
 export const activeInstitutions = financialInstitutions.filter(i => i.active);
+// Колку активни даватели се прикажани со услови што ги внеле самите (за тврдењата на сајтот).
+export const lenderEnteredCount = activeInstitutions.filter(i => i.lenderEntered).length;
 export const typeLabel = (t) => TYPE_LABELS[t] || TYPE_LABELS.finance;
 
 // Проверка на конзистентност — паѓа при build ако податоците се невалидни

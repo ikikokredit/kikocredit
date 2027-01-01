@@ -24,10 +24,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { GUIDES, guidePath, GUIDES_UPDATED, PENALTY_RATE } from './guides.mjs';
 import { BRAND as B, mascotImg, wordmarkSvg, ICONS } from '../src/brand.js';
 import {
-  activeInstitutions, financialInstitutions, typeLabel, DATA_UPDATED,
+  activeInstitutions, financialInstitutions, lenderEnteredCount, typeLabel, DATA_UPDATED,
 } from '../src/institutions.js';
 import { calculateLoan, formatMKD, formatNumber, formatPct } from '../src/loan.js';
-import { CONTACT, SOCIAL } from '../src/contact.js';
+import { CONTACT, SOCIAL, PARTNER_PATH } from '../src/contact.js';
 import { BANNER_CSS, bannerInner } from '../src/banner.js';
 import {
   REQUESTS_MODE, PRIVACY_PATH, PRIVACY_UPDATED, CONSENT_VERSION, MAIL_SERVICE, FUNCTION_REGION,
@@ -38,6 +38,15 @@ import {
 // поставена е-пошта), страниците ги носат старите тврдења: сајтот тогаш навистина не бара лични податоци.
 const REQ_ON = REQUESTS_MODE !== 'off';
 const takesRequests = (i) => REQ_ON && acceptsRequests(i);
+
+// Пристап за даватели (src/partner.js, src/overrides.js): дел од давателите може да се прикажани со
+// услови што ги внеле самите (`lenderEntered`), откако ќе ги одобри сопственикот. Додека нема таков
+// давател, страниците ги носат тврдењата како порано: сè е од официјалните страници.
+// ⚠️ Исто како REQ_ON: секое тврдење за изворот на податоците мора да има и варијанта за OWN.
+const OWN = lenderEnteredCount > 0;
+// Најраниот датум на одобрување меѓу условите што сега се прикажани — од тогаш важи текстот за OWN.
+const OWN_SINCE = activeInstitutions.map((i) => i.lenderEntered).filter(Boolean).sort()[0] || '';
+const laterOf = (a, b) => (b && b > a ? b : a);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -189,7 +198,7 @@ table.fit td,table.fit th{padding:8px 4px}
 ${BANNER_CSS}`;
 
 // Лента под логото на секоја статична страница — кратки знаци на доверба (исти тврдења како на почетната).
-const TRUSTBAR = ['Независна споредба', REQ_ON ? 'Споредување без лични податоци' : 'Без лични податоци', 'Услови од официјалните страници']
+const TRUSTBAR = ['Независна споредба', REQ_ON ? 'Споредување без лични податоци' : 'Без лични податоци', OWN ? 'Услови од официјални извори' : 'Услови од официјалните страници']
   .map((t) => `<span>${ICONS.check(14, '#9FE3B4')}${t}</span>`).join('');
 
 // Летечки банер на дното на екранот — ист како на почетната (текст и изглед: src/banner.js),
@@ -203,7 +212,7 @@ const TITLE_SUFFIX = ' | KikoCredit';
 const fitTitle = (t) => (t.length > 65 && t.endsWith(TITLE_SUFFIX) ? t.slice(0, -TITLE_SUFFIX.length) : t);
 
 // Линкови во подножјето на секоја статична страница (исти како на почетната, src/App.jsx)
-const FOOTER_LINKS = `<a href="/za-nas/">За KikoCredit</a> · <a href="${PRIVACY_PATH}">Приватност</a> · <a href="${SOCIAL.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a> · <a href="${SOCIAL.instagram}" target="_blank" rel="noopener noreferrer">Instagram</a>`;
+const FOOTER_LINKS = `<a href="/za-nas/">За KikoCredit</a> · <a href="${PRIVACY_PATH}">Приватност</a> · <a href="${PARTNER_PATH}">За даватели</a> · <a href="${SOCIAL.facebook}" target="_blank" rel="noopener noreferrer">Facebook</a> · <a href="${SOCIAL.instagram}" target="_blank" rel="noopener noreferrer">Instagram</a>`;
 
 function layout({ path, title: rawTitle, description, crumbs, main, jsonLd, ogType = 'website', keepTitle = false }) {
   const url = SITE + path;
@@ -260,7 +269,7 @@ ${main}
 </main>
 <footer class="footer">
 <p>© ${YEAR} KikoCredit.com — независна споредба на кредити</p>
-<p class="small">KikoCredit не е давател на кредит и не наплаќа ништо од корисниците. Податоците се преземени од официјалните страници на институциите; за точните услови важи понудата на самата институција.</p>
+<p class="small">KikoCredit не е давател на кредит и не наплаќа ништо од корисниците. Податоците се преземени од официјалните страници на институциите${OWN ? ' или ги внеле самите институции' : ''}; за точните услови важи понудата на самата институција.</p>
 <p class="contact">Контакт: ${esc(CONTACT.name)} · <a href="mailto:${CONTACT.email}">${CONTACT.email}</a></p>
 <p class="contact">${FOOTER_LINKS}</p>
 </footer>
@@ -432,7 +441,7 @@ function lenderPage(i) {
   const description = paused
     ? i.notice.description
     : test
-      ? `Колку чини кредит од ${nameSite}? ${svtShort}, ${i.minAmount != null ? `од ${formatNumber(i.minAmount)} ` : ''}до ${formatNumber(i.maxAmount)} ден., ${i.minMonths}–${i.maxMonths} мес. Проверено ${fmtDate(i.verifiedAt)}. Спореди со уште ${nOthers} даватели, бесплатно.`
+      ? `Колку чини кредит од ${nameSite}? ${svtShort}, ${i.minAmount != null ? `од ${formatNumber(i.minAmount)} ` : ''}до ${formatNumber(i.maxAmount)} ден., ${i.minMonths}–${i.maxMonths} мес. ${i.lenderEntered ? 'Објавено' : 'Проверено'} ${fmtDate(i.verifiedAt)}. Спореди со уште ${nOthers} даватели, бесплатно.`
       : descDefault;
   // Чести прашања за давателот (од 20.12.2026) — составени само од податоците во institutions.js,
   // па се точни колку и табелата погоре. Истите прашања луѓето ги пишуваат во пребарувач и им ги
@@ -442,7 +451,9 @@ function lenderPage(i) {
   const termUnpublished = /рок[^.]*не (е|се) објав/i.test(i.notes || '');
   const seeNotes = 'Објаснувањето е во делот „Што треба да знаеш“ на оваа страница.';
   const faq = paused ? null : [
-    [`Колкава е СВТ кај ${i.name}?`, i.svtVerified
+    [`Колкава е СВТ кај ${i.name}?`, i.lenderEntered
+      ? `Според условите што ги внесе ${i.name}, стапката на вкупни трошоци (СВТ) е ${formatPct(i.svt)}. Објавено на ${fmtDate(i.lenderEntered)}.`
+      : i.svtVerified
       ? `Според објавените услови, стапката на вкупни трошоци (СВТ) кај ${i.name} е ${formatPct(i.svt)}. Проверено на ${fmtDate(i.verifiedAt)}.`
       : showsRate
         ? `За ${i.name} нема објавена стапка на вкупни трошоци (СВТ) во условите што ги проверивме. Прикажана е објавената камата од ${formatPct(i.svt)}, па пресметките на оваа страница се приближни. ${seeNotes}`
@@ -453,7 +464,9 @@ function lenderPage(i) {
     [`Како се аплицира за кредит кај ${i.name}?`, takesRequests(i)
       ? `На два начина. Преку калкулаторот на KikoCredit: избери ја понудата на ${i.name}, внеси име и презиме и телефон и потврди ја согласноста. Барањето го испраќаме на службената е-пошта на ${i.name}, а името и телефонот не ги чуваме. Или директно: копчето „Оди на страницата на ${i.name}“ води на официјалната страница на институцијата. За кредитот одлучува ${i.name}.`
       : `Барањето се поднесува директно кај ${i.name}. Копчето „Оди на страницата на ${i.name}“ води на официјалната страница на институцијата. ${REQ_ON ? `За ${i.name} KikoCredit не проследува барања.` : 'KikoCredit не прима барања и не бара лични податоци.'}`],
-    [`Дали KikoCredit е поврзан со ${i.name}?`, `Не. KikoCredit е независна споредба на кредити и не е давател на кредит. Условите на оваа страница се преземени од официјалната страница на ${i.name}; за точните услови важи понудата на самата институција.`],
+    [`Дали KikoCredit е поврзан со ${i.name}?`, i.lenderEntered
+      ? `Не. KikoCredit е независна споредба на кредити и не е давател на кредит. Условите на оваа страница ги внесе ${i.name} преку бесплатниот пристап за даватели, а KikoCredit ги објави по проверка. ${i.name} не плаќа за прикажувањето ни за местото во листата; за точните услови важи понудата на самата институција.`
+      : `Не. KikoCredit е независна споредба на кредити и не е давател на кредит. Условите на оваа страница се преземени од официјалната страница на ${i.name}; за точните услови важи понудата на самата институција.`],
   ];
   const faqHtml = faq ? `<section class="card">
 <h2 style="margin:0">Чести прашања за ${esc(i.name)}</h2>
@@ -490,14 +503,16 @@ ${noticeHtml}
 <div class="fact"><span class="k">Износ</span><span class="v">${i.minAmount != null ? formatNumber(i.minAmount) + ' – ' : 'до '}${formatMKD(i.maxAmount)}</span></div>
 <div class="fact"><span class="k">Рок</span><span class="v">${i.minMonths}–${i.maxMonths} мес.</span></div>
 <div class="fact"><span class="k">Камата (СВТ)</span><span class="v">${svtText(i)}</span></div>
-<div class="fact"><span class="k">Проверено</span><span class="v">${fmtDate(i.verifiedAt)}</span></div>
+<div class="fact"><span class="k">${i.lenderEntered ? 'Внесено' : 'Проверено'}</span><span class="v">${fmtDate(i.verifiedAt)}</span></div>
 </div>
 <h2>Што треба да знаеш</h2>
 <p>${esc(i.notes)}</p>
 ${exampleHtml}
 ${ctaCalc}
 ${applyHtml}
-<p class="small">Официјален сајт: <a href="https://${esc(i.website)}/" target="_blank" rel="noopener nofollow">${esc(i.website)}</a> · Извор на условите: <a href="${esc(i.source)}" target="_blank" rel="noopener nofollow">${esc(host(i.source))}</a></p>
+<p class="small">Официјален сајт: <a href="https://${esc(i.website)}/" target="_blank" rel="noopener nofollow">${esc(i.website)}</a> · ${i.lenderEntered
+    ? `Условите ги внесе ${esc(i.name)}`
+    : `Извор на условите: <a href="${esc(i.source)}" target="_blank" rel="noopener nofollow">${esc(host(i.source))}</a>`}</p>
 ${i.svtVerified ? '' : svtNote}
 </article>
 ${faqHtml}
@@ -567,7 +582,9 @@ const FAQ = [
     ? 'За споредбата не: внесуваш само износ и месечна рата. Ако кај некој давател избереш да го испратиш барањето преку KikoCredit, внесуваш име и презиме и телефон. Ги проследуваме само до тој давател и не ги чуваме. Кај другите даватели „Аплицирај“ те носи на нивната страница.'
     : 'Не. Внесуваш само износ и месечна рата. Со „Аплицирај“ одиш директно на страницата на институцијата и таму поднесуваш барање.'],
   ['Зошто некои стапки имаат ѕвездичка (*)?', 'Институцијата не ја објавила СВТ на својот сајт, па пресметката е приближна. Таквите понуди не добиваат ознака „Најповолно“.'],
-  ['Колку се точни податоците?', 'Условите се преземени од официјалните страници на институциите, а датумот на последната проверка стои кај секој давател. За точните услови важи понудата на самата институција.'],
+  ['Колку се точни податоците?', OWN
+    ? 'Условите се преземени од официјалните страници на институциите или ги внеле самите институции; на страницата на секој давател пишува од каде се и од кој датум. За точните услови важи понудата на самата институција.'
+    : 'Условите се преземени од официјалните страници на институциите, а датумот на последната проверка стои кај секој давател. За точните услови важи понудата на самата институција.'],
 ];
 
 function hubPage() {
@@ -575,7 +592,7 @@ function hubPage() {
   const nb = GROUPS.bank.items.length, nf = GROUPS.finance.items.length;
   const main = `<section class="card">
 <h1>Сите даватели на потрошувачки кредити во Македонија</h1>
-<p class="lead">KikoCredit споредува ${nb + nf} даватели: ${nb} банки и штедилници и ${nf} финансиски друштва. Условите се од официјалните страници на институциите (последна проверка: ${fmtDate(DATA_UPDATED)}).</p>
+<p class="lead">KikoCredit споредува ${nb + nf} даватели: ${nb} банки и штедилници и ${nf} финансиски друштва. Условите се од официјалните страници на институциите (последна проверка: ${fmtDate(DATA_UPDATED)})${OWN ? '; кај дел од давателите условите ги внел самиот давател, што пишува на неговата страница' : ''}.</p>
 <h2>${GROUPS.bank.icon} ${GROUPS.bank.short}</h2>
 ${lenderTable(GROUPS.bank.items)}
 <h2>${GROUPS.finance.icon} ${GROUPS.finance.short}</h2>
@@ -606,7 +623,9 @@ ${guidesNav()}`;
 // ⚠️ Тврдењата мора да се точни, исто како знаците на доверба (TRUST / TRUSTBAR): ако се смени
 // моделот (на пр. провизија од давателите), начинот на проверка или сопственикот → прво смени ги овде.
 // Податоците за сопственикот ги потврди Pece на 20.12.2026: Битола, физичко лице, сајтот нема приходи.
-const ABOUT_UPDATED = REQ_ON ? '2027-01-01' : '2026-12-20';
+const ABOUT_UPDATED = laterOf(REQ_ON ? '2027-01-01' : '2026-12-20', OWN_SINCE);
+// Реченица за условите што ги внеле самите даватели — само кога ги има (OWN).
+const OWN_ABOUT = OWN ? ' Дел од давателите сами ги внесуваат своите услови, преку бесплатен пристап што им го даваме. Секоја таква промена ја проверуваме пред објава, а на страницата на давателот пишува дека условите ги внел тој.' : '';
 const ABOUT_FAQ = [
   ['Дали KikoCredit е банка или финансиско друштво?', REQ_ON
     ? 'Не. KikoCredit е независна споредба на потрошувачки кредити. Не дава кредити и не одлучува за нив. Кај дел од давателите барањето може да се испрати преку KikoCredit, кој го проследува до давателот; кредитот се склучува директно со институцијата.'
@@ -615,7 +634,7 @@ const ABOUT_FAQ = [
   ['Дали KikoCredit бара лични податоци?', REQ_ON
     ? 'За споредбата не: се внесуваат само износ и месечна рата. Ако испратиш барање до давател преку сајтот, внесуваш име и презиме и телефон. Ги проследуваме само до давателот што си го избрал и не ги чуваме. Не бараме матичен број ни документи.'
     : 'Не. Се внесуваат само износ и месечна рата. Не бараме име, телефон ни матичен број.'],
-  ['Од каде се податоците за кредитите?', 'Од официјалните страници на банките, штедилниците и финансиските друштва. Се проверуваат редовно, по правило секој понеделник; кај секој давател стои датумот кога неговите услови последен пат се потврдени.'],
+  ['Од каде се податоците за кредитите?', `Од официјалните страници на банките, штедилниците и финансиските друштва. Се проверуваат редовно, по правило секој понеделник; кај секој давател стои датумот кога неговите услови последен пат се потврдени.${OWN_ABOUT}`],
   ['Кој стои зад KikoCredit?', `Сајтот го води ${CONTACT.name} од ${CONTACT.city}, како физичко лице. Контакт: ${CONTACT.email}.`],
 ];
 
@@ -631,9 +650,9 @@ function aboutPage() {
     ? 'Не сме банка ни финансиско друштво. Не даваме кредити и не одлучуваме за нив. Кај дел од давателите барањето можеш да го испратиш преку нас: го проследуваме до давателот што си го избрал, бесплатно. Кај другите те водиме на нивната страница. Кредитот го склучуваш директно со институцијата.'
     : 'Не сме банка ни финансиско друштво. Не даваме кредити, не посредуваме и не примаме барања. Кредитот го склучуваш директно со институцијата, на нејзината страница.'}</p>
 <h2>Како ги подредуваме понудите</h2>
-<p>По најнизок вкупен трошок за твојот износ и рата. Давателите не плаќаат за местото во листата. Ознаката „Најповолно“ ја добива само понуда со објавена и проверена СВТ.</p>
+<p>По најнизок вкупен трошок за твојот износ и рата. Давателите не плаќаат за местото во листата. Ознаката „Најповолно“ ја добива само понуда со ${OWN ? 'СВТ што е објавена и проверена или ја внел самиот давател' : 'објавена и проверена СВТ'}.</p>
 <h2>Од каде се податоците</h2>
-<p>Од официјалните страници на институциите: услови, тарифници и репрезентативни примери. Ги проверуваме редовно, по правило секој понеделник; податоците на сајтот последен пат се ажурирани на ${fmtDate(DATA_UPDATED)}. На страницата на секој давател стојат изворот и датумот кога неговите услови последен пат се потврдени. Кога институцијата не објавила СВТ, вредноста е означена со ѕвездичка и пресметката е приближна. Давател што не објавува услови не го прикажуваме.</p>
+<p>Од официјалните страници на институциите: услови, тарифници и репрезентативни примери. Ги проверуваме редовно, по правило секој понеделник; податоците на сајтот последен пат се ажурирани на ${fmtDate(DATA_UPDATED)}. На страницата на секој давател стојат изворот и датумот кога неговите услови последен пат се потврдени. Кога институцијата не објавила СВТ, вредноста е означена со ѕвездичка и пресметката е приближна. Давател што не објавува услови не го прикажуваме.${OWN_ABOUT}</p>
 <p>Во моментов на сајтот се <a href="/krediti/">${nb + nf} даватели</a>: ${nb} банки и штедилници и ${nf} финансиски друштва${nPaused ? (nPaused === 1 ? '; еден од нив е привремено паузиран во калкулаторот' : `; ${nPaused} од нив се привремено паузирани во калкулаторот`) : ''}.</p>
 <h2>Лични податоци</h2>
 <p>${REQ_ON
@@ -697,7 +716,7 @@ function privacyPage() {
 <li><strong>Што внесуваш:</strong> име и презиме и телефон. Со нив одат износот, месечната рата и рокот од твојата пресметка, бројот на барањето и времето на испраќање. Не бараме матичен број, лична карта ни други документи.</li>
 <li><strong>Зошто:</strong> за да го проследиме твоето барање до давателот што си го избрал, за тој да те контактира за кредитот.</li>
 <li><strong>По која основа:</strong> твоја согласност. Ја даваш така што пред испраќање сам го означуваш полето за согласност, во кое стои името на давателот. Без согласност барањето не се испраќа.</li>
-<li><strong>Кому одат:</strong> само на давателот што си го избрал, на неговата службена е-пошта. Не ги даваме на други даватели ни на трети лица и не ги користиме за реклами.</li>
+<li><strong>Кому одат:</strong> само на давателот што си го избрал, на неговата службена е-пошта${activeInstitutions.some((i) => i.leadEmailByLender) ? ' (адресата е од неговата официјална страница или ја определил самиот давател)' : ''}. Не ги даваме на други даватели ни на трети лица и не ги користиме за реклами.</li>
 <li><strong>Колку ги чуваме:</strong> името и телефонот не ги запишуваме кај нас. По испраќањето кај нас останува само запис без име и телефон: број на барањето, време, давател, износ, рата, рок, вид на уред и верзијата на текстот на согласноста. Од тој запис не можеме да дознаеме чие е барањето.</li>
 </ul>
 <p>Откако давателот ќе го прими барањето, тој ги обработува твоите податоци според своите правила и за тоа одговара тој. Ако сакаш увид, исправка или бришење на податоците што се кај него, обрати се до давателот; неговите контакти се на неговата страница.</p>
@@ -728,15 +747,17 @@ ${REQ_ON ? `<h2>Дали мораш да ги дадеш податоците</h
 <h2>За кого е услугата</h2>
 <p>Барање можат да испратат само полнолетни лица. Испраќај само свои податоци.</p>` : ''}
 <h2>Што е, а што не е KikoCredit</h2>
-<p>KikoCredit е бесплатна споредба на кредити. Не е давател на кредит, не наплаќа ништо ни од корисниците ни од давателите и не гарантира дека барањето ќе биде одобрено. Условите на сајтот се преземени од официјалните страници на давателите и се информативни; за точните услови важи понудата на самиот давател.</p>
+<p>KikoCredit е бесплатна споредба на кредити. Не е давател на кредит, не наплаќа ништо ни од корисниците ни од давателите и не гарантира дека барањето ќе биде одобрено. Условите на сајтот се преземени од официјалните страници на давателите${OWN ? ' или ги внеле самите даватели,' : ''} и се информативни; за точните услови важи понудата на самиот давател.</p>
+<h2>Ако сте давател со пристап</h2>
+<p>Банките, штедилниците и финансиските друштва можат да добијат <a href="${PARTNER_PATH}">пристап за даватели</a>, преку кој сами ги внесуваат своите услови. За тој пристап чуваме: корисничко име, отпечаток на лозинката (самата лозинка не ја знаеме), кога е прифатена која верзија на правилата за даватели, времето на последната најава, внесените услови со датумите и е-поштата на која давателот сака да ги прима барањата. Таа адреса не ја објавуваме. Сметката ја бришеме на барање, на ${mail}.</p>
 <h2>Измени</h2>
 <p>Кога ќе се смени нешто во начинот на кој ги обработуваме податоците, ќе ја смениме оваа страница и датумот под неа.</p>
-<p class="small">Последна измена: ${fmtDate(PRIVACY_UPDATED)}.</p>
+<p class="small">Последна измена: ${fmtDate(laterOf(PRIVACY_UPDATED, OWN_SINCE))}.</p>
 </article>
 <a class="white-link" href="/za-nas/">За KikoCredit: кои сме и како споредуваме →</a>`;
   const pageLd = {
     '@type': 'WebPage', name: 'Политика за приватност', url: SITE + path, inLanguage: 'mk',
-    dateModified: PRIVACY_UPDATED, publisher: orgRef,
+    dateModified: laterOf(PRIVACY_UPDATED, OWN_SINCE), publisher: orgRef,
   };
   return layout({
     path, title: 'Политика за приватност | KikoCredit',
@@ -749,7 +770,7 @@ ${REQ_ON ? `<h2>Дали мораш да ги дадеш податоците</h
 // ── sitemap.xml и llms.txt ────────────────────────────────────────────────
 function sitemap() {
   const urls = [
-    ['/', DATA_UPDATED], ['/za-nas/', ABOUT_UPDATED > DATA_UPDATED ? ABOUT_UPDATED : DATA_UPDATED], [PRIVACY_PATH, PRIVACY_UPDATED], ['/krediti/', DATA_UPDATED],
+    ['/', DATA_UPDATED], ['/za-nas/', ABOUT_UPDATED > DATA_UPDATED ? ABOUT_UPDATED : DATA_UPDATED], [PRIVACY_PATH, laterOf(PRIVACY_UPDATED, OWN_SINCE)], ['/krediti/', DATA_UPDATED],
     [`/krediti/${GROUPS.bank.slug}/`, DATA_UPDATED], [`/krediti/${GROUPS.finance.slug}/`, DATA_UPDATED],
     ...[...activeInstitutions].sort(byName).map((i) => [lenderPath(i), i.verifiedAt]),
     ['/vodici/', guidesLatest],
@@ -763,7 +784,7 @@ ${urls.map(([p, d]) => `  <url><loc>${SITE}${p}</loc><lastmod>${d}</lastmod></ur
 }
 
 function llms() {
-  const line = (i) => `- [${i.name}](${SITE}${lenderPath(i)}): ${amountText(i)}, рок ${monthsText(i)}, СВТ ${formatPct(i.svt)}${i.svtVerified ? '' : ' (приближно, не е објавена)'}`;
+  const line = (i) => `- [${i.name}](${SITE}${lenderPath(i)}): ${amountText(i)}, рок ${monthsText(i)}, СВТ ${formatPct(i.svt)}${i.lenderEntered ? ' (условите ги внесе давателот)' : i.svtVerified ? '' : ' (приближно, не е објавена)'}`;
   return `# KikoCredit
 
 > Бесплатен портал за споредба на потрошувачки кредити во Северна Македонија.
@@ -777,7 +798,7 @@ ${REQ_ON
 - KikoCredit не е давател на кредит и не наплаќа ништо ни од корисниците ни од давателите; името и телефонот од барањата не ги чува`
     : `- Копчето „Аплицирај“ води директно на страницата на институцијата
 - KikoCredit не е давател на кредит, не наплаќа ништо од корисниците и не бара лични податоци`}
-- Условите се од официјалните страници на институциите; последна проверка: ${fmtDate(DATA_UPDATED)}
+- Условите се од официјалните страници на институциите; последна проверка: ${fmtDate(DATA_UPDATED)}${OWN ? '\n- Кај дел од давателите условите ги внел самиот давател, преку бесплатен пристап; објавени се по проверка и тоа е означено кај давателот' : ''}
 
 ## Каде
 Северна Македонија. Износите се во денари (MKD).
@@ -794,7 +815,7 @@ Facebook: ${SOCIAL.facebook} · Instagram: ${SOCIAL.instagram}
 ## In English
 KikoCredit (kikocredit.com) is a free, independent comparison site for consumer loans in North Macedonia. The site lists the published terms of ${activeInstitutions.length} banks, savings houses and non-bank lenders. You enter a loan amount and the monthly installment you can afford, and it shows the number of installments, the annual percentage rate (СВТ), total interest and total repayment for each lender that covers the amount, sorted by lowest total cost. ${REQ_ON
     ? 'KikoCredit is not a lender, does not decide on loans and charges nothing. For some lenders a user can send a contact request (name, phone, amount and term) through the site with explicit consent; it is forwarded to that lender by e-mail and the name and phone are not stored. For the other lenders "Apply" links to the lender\'s own page.'
-    : 'KikoCredit is not a lender or a broker, charges nothing and asks for no personal data.'} Terms come from the institutions' official pages and are checked regularly, as a rule every Monday (data last updated: ${DATA_UPDATED}). Amounts are in Macedonian denars (MKD).
+    : 'KikoCredit is not a lender or a broker, charges nothing and asks for no personal data.'} Terms come from the institutions' official pages and are checked regularly, as a rule every Monday (data last updated: ${DATA_UPDATED}).${OWN ? ' For some lenders the terms were entered by the lender itself through a free lender login and published after review; this is marked on the lender\'s page.' : ''} Amounts are in Macedonian denars (MKD).
 
 ## Клучни страници
 - [Калкулатор и споредба](${SITE}/)
@@ -876,4 +897,4 @@ if (new Date().toISOString().slice(0, 10) > PENALTY_RATE.to) {
   console.warn(`⚠️  PENALTY_RATE во scripts/guides.mjs важеше до ${PENALTY_RATE.to} — ажурирај ја од објавата на НБРМ (1 јануари / 1 јули).`);
 }
 
-console.log(`prerender: почетна + ${activeInstitutions.length} даватели + 3 збирни страници + ${GUIDES.length} водичи + „За KikoCredit“ + политика за приватност, sitemap.xml, llms.txt (барања: ${REQUESTS_MODE}, ${activeInstitutions.filter(takesRequests).length} даватели)`);
+console.log(`prerender: почетна + ${activeInstitutions.length} даватели + 3 збирни страници + ${GUIDES.length} водичи + „За KikoCredit“ + политика за приватност, sitemap.xml, llms.txt (барања: ${REQUESTS_MODE}, ${activeInstitutions.filter(takesRequests).length} даватели; услови внесени од давател: ${lenderEnteredCount})`);

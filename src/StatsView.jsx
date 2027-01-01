@@ -1,6 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { typeLabel } from './institutions.js';
 import { BRAND, mascotImg, wordmarkSvg } from './brand.js';
+
+// Пристап за даватели (сметки и одобрување на услови) — се вчитува само кога сопственикот е најавен.
+const LendersAdmin = lazy(() => import('./LendersAdmin.jsx'));
 
 // ============================================================================
 //  Статистика — kikocredit.com/#admin (или копчето ⚙️)
@@ -8,6 +11,8 @@ import { BRAND, mascotImg, wordmarkSvg } from './brand.js';
 //  и „Оди на страницата на X" на страниците на давателите (само институцијата).
 //  Од 01.01.2027 и барањата испратени до давателите преку формуларот „Аплицирај" (/api/apply):
 //  број на барање, давател, износ, рок и време — без име и телефон, кои не се чуваат.
+//  Од 01.01.2027 тука е и делот „Пристап за даватели“ (src/LendersAdmin.jsx, /api/partner):
+//  создавање пристап за давател и одобрување на условите што ги внел.
 //  Нема лични податоци. Лозинката се проверува на серверот (env ADMIN_PASSWORD).
 // ============================================================================
 
@@ -28,7 +33,7 @@ const encodeToken = (pw) => {
   return 'b64:' + btoa(bin);
 };
 
-export default function StatsView({ onClose, endpoint, requestsEndpoint }) {
+export default function StatsView({ onClose, endpoint, requestsEndpoint, partnerEndpoint }) {
   const [token, setToken] = useState('');
   const [checking, setChecking] = useState(() => { try { return !!sessionStorage.getItem(TOKEN_KEY); } catch { return false; } });
   const [password, setPassword] = useState('');
@@ -195,6 +200,12 @@ export default function StatsView({ onClose, endpoint, requestsEndpoint }) {
               ))}
               {(requests.recent || []).length === 0 && <p style={{ margin: 0, color: '#666', textAlign: 'center' }}>Сè уште нема барања.</p>}
             </div>
+          )}
+
+          {partnerEndpoint && (
+            <Suspense fallback={null}>
+              <LendersAdmin endpoint={partnerEndpoint} authHeaders={() => authHeaders()} />
+            </Suspense>
           )}
 
           <div style={s.card}>
