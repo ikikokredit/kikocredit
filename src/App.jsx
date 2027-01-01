@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { activeInstitutions, DATA_UPDATED_LABEL, typeLabel } from './institutions.js';
+import React, { Suspense, lazy, useState, useEffect, useMemo, useRef } from 'react';
+import { activeInstitutions, lenderEnteredCount, DATA_UPDATED_LABEL, typeLabel } from './institutions.js';
 import { calculateLoan, formatMKD, formatPct } from './loan.js';
-import { CONTACT, SOCIAL } from './contact.js';
+import { CONTACT, SOCIAL, PARTNER_PATH } from './contact.js';
 import StatsView from './StatsView.jsx';
 import { FEATURED_GUIDES } from './featuredGuides.js';
 import { BRAND, mascotImg, wordmarkSvg, ICONS } from './brand.js';
@@ -9,6 +9,9 @@ import { BANNER, BANNER_CSS, bannerInner } from './banner.js';
 import {
   REQUESTS_MODE, CONSENT_VERSION, PRIVACY_PATH, acceptsRequests, consentText, cleanName, cleanPhone,
 } from './requests.js';
+
+// Пристап за даватели (kikocredit.com/#partner) — се вчитува само кога некој ќе го отвори.
+const PartnerView = lazy(() => import('./PartnerView.jsx'));
 
 // ============================================================================
 //  KikoCredit — споредба на потрошувачки кредити (банки + финансиски друштва)
@@ -19,10 +22,13 @@ import {
 //  нивната страница, како и порано. За споредбата не се внесуваат лични податоци; се брои само
 //  анонимен клик (институција, износ, рата) за статистика.
 //  Правила и текст на согласноста: src/requests.js. Политика за приватност: /privatnost/.
+//  Давател може да е прикажан со услови што ги внел самиот (пристап за даватели, /#partner:
+//  src/PartnerView.jsx, src/overrides.js) — тогаш понудата го носи тоа во забелешка.
 // ============================================================================
 
 const CLICKS_ENDPOINT = '/api/clicks';
 const APPLY_ENDPOINT = '/api/apply';
+const PARTNER_ENDPOINT = '/api/partner';
 
 // calculateLoan, formatMKD и formatPct се во ./loan.js (истите ги користат и статичните страници)
 
@@ -73,6 +79,9 @@ const FILTERS = [
 // Барањата преку „Аплицирај“ (src/requests.js). Додека се исклучени (продукција без поставена
 // е-пошта), сајтот работи и пишува како порано: „Аплицирај“ е само линк и нема лични податоци.
 const REQ_ON = REQUESTS_MODE !== 'off';
+// Дали некој давател е прикажан со услови што ги внел самиот (пристап за даватели, src/overrides.js).
+// Додека нема таков, сајтот ги носи тврдењата како порано: сè е од официјалните страници.
+const OWN_TERMS = lenderEnteredCount > 0;
 
 // Знаци на доверба на почетната. Секоја реченица мора да е точна — ако се смени моделот
 // (на пр. провизија од давателите), прво смени го текстот тука.
@@ -82,7 +91,7 @@ const TRUST = [
   REQ_ON
     ? { icon: 'lock', title: 'Споредба без лични податоци', text: 'Име и телефон внесуваш само ако испратиш барање до давател. Не ги чуваме.' }
     : { icon: 'lock', title: 'Без лични податоци', text: 'Не бараме име, телефон ни матичен број.' },
-  { icon: 'check', title: 'Проверени услови', text: `Од официјалните страници на давателите. Ажурирано: ${DATA_UPDATED_LABEL}.` },
+  { icon: 'check', title: 'Проверени услови', text: `${OWN_TERMS ? 'Од официјалните страници на давателите или внесени од самите даватели.' : 'Од официјалните страници на давателите.'} Ажурирано: ${DATA_UPDATED_LABEL}.` },
 ];
 
 const HOW = [
@@ -401,6 +410,9 @@ const CustomerView = ({ onAdminClick }) => {
               {!offer.svtVerified && (
                 <p style={styles.svtNote}>* СВТ не е објавена на сајтот на институцијата — пресметката е приближна.</p>
               )}
+              {offer.lenderEntered && (
+                <p style={styles.svtNote}>Условите ги внесе {offer.name}.</p>
+              )}
             </div>
           ))}
 
@@ -414,7 +426,7 @@ const CustomerView = ({ onAdminClick }) => {
         <p suppressHydrationWarning>© {new Date().getFullYear()} KikoCredit.com — независна споредба на кредити</p>
         <p style={styles.footerSmall}>
           KikoCredit не е давател на кредит и не наплаќа ништо од корисниците. Податоците се преземени од
-          официјалните страници на институциите; за точните услови важи понудата на самата институција.
+          официјалните страници на институциите{OWN_TERMS ? ' или ги внеле самите институции' : ''}; за точните услови важи понудата на самата институција.
         </p>
         <p style={styles.footerContact}>
           Контакт: {CONTACT.name} · <a href={`mailto:${CONTACT.email}`} style={styles.footerLink}>{CONTACT.email}</a>
@@ -423,6 +435,8 @@ const CustomerView = ({ onAdminClick }) => {
           <a href="/za-nas/" style={styles.footerLink}>За KikoCredit</a>
           {' · '}
           <a href={PRIVACY_PATH} style={styles.footerLink}>Приватност</a>
+          {' · '}
+          <a href={PARTNER_PATH} style={styles.footerLink}>За даватели</a>
           {' · '}
           <a href={SOCIAL.facebook} target="_blank" rel="noopener noreferrer" style={styles.footerLink}>Facebook</a>
           {' · '}
@@ -577,13 +591,18 @@ const RequestForm = ({ offer, amount, monthlyPayment, onClose }) => {
 };
 
 export default function KikoApp() {
-  // ⚙️ или директен линк kikocredit.com/#admin ја отвора статистиката
+  // ⚙️ или директен линк kikocredit.com/#admin ја отвора статистиката; kikocredit.com/#partner
+  // го отвора пристапот за даватели.
   // Почнува секогаш со клиентскиот дел (како пред-генерираниот HTML), па веднаш го
-  // проверува #admin — така прелистувачот и серверот го цртаат истото.
+  // проверува #admin / #partner — така прелистувачот и серверот го цртаат истото.
   const [view, setView] = useState('customer');
 
   useEffect(() => {
-    const onHash = () => setView(window.location.hash === '#admin' ? 'admin' : 'customer');
+    const onHash = () => {
+      const next = window.location.hash === '#admin' ? 'admin' : window.location.hash === '#partner' ? 'partner' : 'customer';
+      if (next !== 'customer') window.scrollTo(0, 0);   // линкот „За даватели“ е во подножјето
+      setView(next);
+    };
     onHash();
     window.addEventListener('hashchange', onHash);
     // Стари верзии чуваа лични податоци во прелистувачот — исчисти ги.
@@ -597,7 +616,11 @@ export default function KikoApp() {
   return (
     <div style={styles.app}>
       {view === 'admin' ? (
-        <StatsView onClose={closeAdmin} endpoint={CLICKS_ENDPOINT} requestsEndpoint={APPLY_ENDPOINT} />
+        <StatsView onClose={closeAdmin} endpoint={CLICKS_ENDPOINT} requestsEndpoint={APPLY_ENDPOINT} partnerEndpoint={PARTNER_ENDPOINT} />
+      ) : view === 'partner' ? (
+        <Suspense fallback={null}>
+          <PartnerView onClose={closeAdmin} endpoint={PARTNER_ENDPOINT} />
+        </Suspense>
       ) : (
         <CustomerView onAdminClick={openAdmin} />
       )}

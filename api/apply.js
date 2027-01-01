@@ -13,6 +13,10 @@
 //
 //  Адресата на примачот секогаш се зема од податоците на серверот (по `institutionId`) —
 //  никогаш од барањето. Така формуларот не може да се искористи за праќање пораки на туѓа адреса.
+//  Во живо давателот се составува при СЕКОЕ барање: основните податоци од src/institutions.js +
+//  она што важи во базата во тој момент (пристап за даватели, server/partner-store.js): услови и
+//  е-пошта што ги внел самиот давател и ги одобрил сопственикот, и дали давателот ги запрел
+//  барањата. Затоа повлечена адреса или запрени барања важат веднаш, без нов build.
 //
 //  Env-варијабли (Vercel → Project → Settings → Environment Variables):
 //    DATABASE_URL                       – Postgres (веќе постои, ја користи и /api/clicks)
@@ -22,12 +26,15 @@
 //    REQUESTS_TEST_TO                   – (само за преглед на PR) адреса на која оди пробната порака
 // ============================================================================
 
-import nodemailer from 'nodemailer';
 import { randomBytes } from 'node:crypto';
 import { getPool, isAuthorized, readBody } from '../server/db.js';
-import { financialInstitutions } from '../src/institutions.js';
+import { defaultSendMail, smtpConfigured } from '../server/mail.js';
+import { partnerStore } from '../server/partner-store.js';
+import { financialInstitutions, baseInstitutions, SVT_LEGAL_MAX } from '../src/institutions.js';
+import { applyLenderOverrides } from '../src/overrides.js';
+import { validateProfile } from '../src/partner.js';
 import { calculateLoan, formatNumber } from '../src/loan.js';
-import { CONTACT } from '../src/contact.js';
+import { CONTACT, PARTNER_PATH } from '../src/contact.js';
 import { BRAND } from '../src/brand.js';
 import { MAIL_LOGO } from '../server/mail-logo.js';
 import {
@@ -62,6 +69,20 @@ async function ensureTable(db) {
 }
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+
+// Давателот како што важи СЕГА (само во живо; табелите на продукција немаат префикс).
+// Враќа листа со еден давател, или празна листа ако до него не смее да се испрати ништо.
+const liveStore = partnerStore('');
+export async function liveInstitution(db, base, institutionId) {
+  const inst = base.find((i) => i.id === institutionId);
+  if (!inst || !inst.active) return [];
+  const { override, paused } = await liveStore.lenderState(db, institutionId);
+  // Одобрените услови уште еднаш се проверуваат; ако не се исправни, до давателот не оди ништо
+  // (не се враќаме на основната адреса — давателот можеби токму неа ја заменил).
+  if (override && validateProfile(override, { svtMax: SVT_LEGAL_MAX }).error) return [];
+  return applyLenderOverrides([inst], override ? { [institutionId]: override } : {}, paused ? [institutionId] : []);
+}
+
 const deviceClass = (ua = '') => (/Mobi|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'desktop');
 
 // Број на барање: „KK-“ + 6 знаци без слични букви и цифри (0/O, 1/I). Не носи никаков податок за лицето.
@@ -117,17 +138,29 @@ const SITE_URL = `https://${BRAND.site}`;
 const PRIVACY_URL = `${SITE_URL}/privatnost/`;
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-// Долниот дел на пораката: кој ја праќа и како давателот да се откаже.
-const mailFooter = () => ({
-  about: 'KikoCredit · независна и бесплатна споредба на кредити',
-  optOut: `Не сакате вакви барања или сакате да стигнуваат на друга адреса? Одговорете на оваа порака или пишете на ${CONTACT.email}.`,
-});
+// Долниот дел на пораката: кој ја праќа и како давателот да се откаже. Давател што сам ги внел
+// условите (пристап за даватели) барањата ги запира и адресата ја менува сам, во пристапот.
+const mailFooter = (inst) => {
+  const about = 'KikoCredit · независна и бесплатна споредба на кредити';
+  const reply = `одговорете на оваа порака или пишете на ${CONTACT.email}.`;
+  if (inst.lenderEntered) {
+    const url = `${SITE_URL}${PARTNER_PATH}`;
+    const lead = 'Барањата можете сами да ги запрете, а адресата да ја смените, во';
+    return {
+      about,
+      optOutText: `${lead} пристапот за даватели (${url}). За сè друго ${reply}`,
+      optOutHtml: `${lead} <a href="${url}" style="color:${BRAND.primary};">пристапот за даватели</a>. За сè друго ${esc(reply)}`,
+    };
+  }
+  const optOutText = `Не сакате вакви барања или сакате да стигнуваат на друга адреса? ${reply[0].toUpperCase()}${reply.slice(1)}`;
+  return { about, optOutText, optOutHtml: esc(optOutText) };
+};
 
 export function buildMail({ inst, fullName, phone, amount, monthlyPayment, months, requestNo, when = new Date(), test = false }) {
   const subject = `${test ? '[ПРОБА] ' : ''}Барање за кредит преку KikoCredit: ${formatNumber(amount)} ден., ${months} месеци (${requestNo})`;
   const time = skopjeTime(when);
   const call = `Клиентот ве избра на ${BRAND.site} и се согласи да го контактирате за ова барање.`;
-  const { about, optOut } = mailFooter(inst);
+  const { about, optOutText, optOutHtml } = mailFooter(inst);
   const rows = [
     ['Износ', `${formatNumber(amount)} ден.`],
     ['Месечна рата', `${formatNumber(monthlyPayment)} ден.`],
@@ -147,7 +180,7 @@ export function buildMail({ inst, fullName, phone, amount, monthlyPayment, month
     '',
     '-- ',
     `${about} · ${SITE_URL}`,
-    optOut,
+    optOutText,
     `Политика за приватност: ${PRIVACY_URL}`,
     `${CONTACT.name}, KikoCredit`,
   ].join('\n');
@@ -201,7 +234,7 @@ ${dataRows}
 <tr><td style="padding:18px 24px 22px;">
 <div style="border-top:1px solid ${B.border};padding-top:14px;${F};font-size:12px;line-height:18px;color:${B.muted};">
 ${esc(about)} · <a href="${SITE_URL}" style="color:${B.primary};">${esc(B.site)}</a><br>
-${esc(optOut)}<br>
+${optOutHtml}<br>
 <a href="${PRIVACY_URL}" style="color:${B.primary};">Политика за приватност</a> · ${esc(CONTACT.name)}
 </div>
 </td></tr>
@@ -218,22 +251,6 @@ ${esc(optOut)}<br>
   return { subject, text, html, attachments };
 }
 
-let transport = null;
-function defaultSendMail(message) {
-  if (!transport) {
-    const port = Number(process.env.SMTP_PORT) || 587;
-    transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-      // Без запис на содржината: nodemailer не печати ништо ако `logger` не е вклучен.
-      connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12000,
-    });
-  }
-  return transport.sendMail(message);
-}
-
 const sameOrigin = (req) => {
   const origin = req.headers.origin;
   if (!origin) return true;                       // барање без Origin (на пр. стар прелистувач)
@@ -245,7 +262,8 @@ export function createHandler(deps = {}) {
   const getDb = deps.getDb || getPool;
   const sendMail = deps.sendMail || defaultSendMail;
   const env = deps.env || process.env;
-  const institutions = deps.institutions || financialInstitutions;
+  const institutions = deps.institutions || financialInstitutions;   // проба: податоците од build-от
+  const base = deps.baseInstitutions || baseInstitutions;           // во живо: основните + базата
 
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
@@ -295,7 +313,24 @@ export function createHandler(deps = {}) {
     if (mode === 'off') return res.status(503).json({ ok: false, error: 'Барањата преку KikoCredit не се вклучени.' });
     if (!sameOrigin(req)) return res.status(403).json({ ok: false, error: 'Недозволено барање.' });
 
-    const { value, error, status } = validateApplication(readBody(req), institutions);
+    const body = readBody(req);
+    if (String(body.website ?? '').trim()) return res.status(201).json({ ok: true, requestNo: 'KK-000000' });   // honeypot
+
+    let list = institutions;
+    let db = null;
+    if (mode === 'live') {
+      db = getDb();
+      // Без база нема запис за согласноста, па барањето не се испраќа.
+      if (!db) return res.status(503).json({ ok: false, error: 'Барањето не може да се испрати во моментов.' });
+      try {
+        list = await liveInstitution(db, base, num(body.institutionId));
+      } catch (err) {
+        console.error('apply: состојбата на давателот не е прочитана:', err?.code || err?.message || 'unknown');
+        return res.status(500).json({ ok: false, error: 'Барањето не може да се испрати во моментов.' });
+      }
+    }
+
+    const { value, error, status } = validateApplication(body, list);
     if (error === 'spam') return res.status(201).json({ ok: true, requestNo: 'KK-000000' });
     if (error) return res.status(status || 400).json({ ok: false, error });
     const { inst, fullName, phone, amount, monthlyPayment, months } = value;
@@ -304,7 +339,7 @@ export function createHandler(deps = {}) {
     // ── Проба (сè освен продукција): до давателот не оди ништо и ништо не се запишува. ──
     if (mode === 'test') {
       const testTo = env.REQUESTS_TEST_TO;
-      const smtp = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS && env.MAIL_FROM);
+      const smtp = smtpConfigured(env);
       if (testTo && smtp) {
         try {
           const mail = buildMail({ inst, fullName, phone, amount, monthlyPayment, months, requestNo, test: true });
@@ -318,10 +353,6 @@ export function createHandler(deps = {}) {
     }
 
     // ── Во живо ──
-    const db = getDb();
-    // Без база нема запис за согласноста, па барањето не се испраќа.
-    if (!db) return res.status(503).json({ ok: false, error: 'Барањето не може да се испрати во моментов.' });
-
     let rowId = null;
     try {
       await ensureTable(db);

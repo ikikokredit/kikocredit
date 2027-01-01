@@ -6,7 +6,9 @@
 //   - пораката оди САМО на адресата на давателот од податоците на серверот;
 //   - во базата НЕ влегуваат име и телефон;
 //   - без согласност, со погрешен износ или кон давател без `leadEmail` не оди ништо;
-//   - надвор од продукција до давателот не оди ништо.
+//   - надвор од продукција до давателот не оди ништо;
+//   - во живо важи она што е во базата во моментот: адреса што ја внел давателот (одобрена),
+//     запрени барања, повлечени услови (пристап за даватели).
 // ============================================================================
 import assert from 'node:assert/strict';
 import { createHandler, validateApplication, buildMail, newRequestNo, skopjeTime } from '../api/apply.js';
@@ -26,13 +28,20 @@ const good = () => ({
 });
 
 // ── лажна база: ги памети сите прашања и параметри ──
-function fakeDb({ lenderCount = 0, totalCount = 0, failInsert = false } = {}) {
+// `override` = одобрени услови на давателот во базата; `paused` = давателот ги запрел барањата;
+// `stateError` = грешка при читање на состојбата (на пр. '42P01' кога табелите уште не постојат).
+function fakeDb({ lenderCount = 0, totalCount = 0, failInsert = false, override = null, paused = false, stateError = null } = {}) {
   const calls = [];
   return {
     calls,
     async query(sql, params = []) {
       calls.push({ sql, params });
       if (/CREATE TABLE/.test(sql)) return { rows: [] };
+      if (/lender_changes|lender_accounts/.test(sql)) {
+        if (stateError) throw Object.assign(new Error('state'), { code: stateError });
+        if (/lender_changes/.test(sql)) return { rows: override ? [{ id: 1, proposed: override, approved_at: '2027-01-15' }] : [] };
+        return { rows: paused ? [{ requests_paused_at: new Date() }] : [] };
+      }
       if (/COUNT\(\*\) FILTER \(WHERE institution_id/.test(sql)) return { rows: [{ lender: lenderCount, total: totalCount }] };
       if (/^\s*INSERT INTO lead_requests/.test(sql)) { if (failInsert) throw Object.assign(new Error('db down'), { code: 'ECONNREFUSED' }); return { rows: [{ id: 7 }] }; }
       if (/^\s*UPDATE lead_requests/.test(sql)) return { rows: [] };
@@ -148,6 +157,16 @@ await test('брендирана порака: она што го внел кл�
   assert.ok(!html.includes('<b>Марија') && !html.includes('<img src=x') && !html.includes('<i>1'));
   assert.equal((html.match(/<img\b/g) || []).length, 1);   // само логото
 });
+await test('брендирана порака: давател со свои услови се упатува на пристапот за даватели', () => {
+  const v = validateApplication(good()).value;
+  const { text, html } = buildMail({ ...v, inst: { ...v.inst, lenderEntered: '2027-01-15' }, requestNo: 'KK-TEST24' });
+  assert.ok(text.includes('пристапот за даватели (https://kikocredit.com/#partner)'));
+  assert.ok(html.includes('<a href="https://kikocredit.com/#partner"') && html.includes('пристапот за даватели</a>'));
+  for (const body of [text, html]) {
+    assert.ok(!body.includes('Не сакате вакви барања'));
+    assert.ok(body.includes('kontakt@kikocredit.com') && body.includes('https://kikocredit.com/privatnost/'));
+  }
+});
 
 console.log('Функцијата: во живо');
 await test('успешно: една порака до давателот, во базата нема име ни телефон', async () => {
@@ -214,6 +233,56 @@ await test('honeypot: лажен успех, ништо не се праќа н�
   assert.equal(res.statusCode, 201);
   assert.equal(sent.length, 0);
   assert.equal(db.calls.length, 0);
+});
+
+console.log('Функцијата: во живо со пристап за даватели');
+const own = { interestRate: 9.5, svt: 39.9, minAmount: 10000, maxAmount: 250000, minMonths: 6, maxMonths: 36, leadEmail: 'krediti@davatel.example' };
+const live = async (dbOptions, body = good()) => {
+  const db = fakeDb(dbOptions); const sent = [];
+  const res = fakeRes();
+  const orig = console.error; console.error = () => {};
+  try { await createHandler({ getDb: () => db, sendMail: async (m) => sent.push(m), env: LIVE })(req(body), res); } finally { console.error = orig; }
+  return { db, sent, res };
+};
+await test('адреса и услови што ги внел давателот: барањето оди на неговата адреса', async () => {
+  const { db, sent, res } = await live({ override: own });
+  assert.equal(res.statusCode, 201);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'krediti@davatel.example');
+  assert.notEqual(sent[0].to, lender.leadEmail);
+  const insert = db.calls.find((c) => /^\s*INSERT INTO lead_requests/.test(c.sql));
+  assert.ok(insert.params.includes(39.9), 'СВТ на давателот во записот');
+  // во живо се читаат табелите на продукција, никогаш пробните
+  assert.ok(db.calls.some((c) => /FROM lender_changes/.test(c.sql)) && !db.calls.some((c) => /test_lender/.test(c.sql)));
+});
+await test('давателот не внел е-пошта, ги запрел барањата или условите не се исправни: не оди ништо', async () => {
+  for (const o of [{ override: { ...own, leadEmail: '' } }, { paused: true }, { override: own, paused: true }, { override: { ...own, svt: 99 } }, { override: { ...own, leadEmail: 'не е адреса' } }]) {
+    const { db, sent, res } = await live(o);
+    assert.equal(res.statusCode, 409);
+    assert.equal(sent.length, 0);
+    assert.ok(!db.calls.some((c) => /INSERT INTO lead_requests/.test(c.sql)));
+  }
+});
+await test('износ надвор од условите што ги внел давателот', async () => {
+  const { sent, res } = await live({ override: { ...own, maxAmount: 20000 } });   // good() бара 30.000
+  assert.equal(res.statusCode, 400);
+  assert.equal(sent.length, 0);
+});
+await test('состојбата не може да се прочита: не оди ништо; табелите не постојат: важат основните податоци', async () => {
+  const broken = await live({ stateError: 'ECONNRESET' });
+  assert.equal(broken.res.statusCode, 500);
+  assert.equal(broken.sent.length, 0);
+  const none = await live({ stateError: '42P01' });
+  assert.equal(none.res.statusCode, 201);
+  assert.equal(none.sent[0].to, lender.leadEmail);
+});
+
+await test('во репото нема услови ни адреси на даватели од базата (генерираниот фајл е празен)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const file = readFileSync(new URL('../src/lender-overrides.generated.js', import.meta.url), 'utf8');
+  assert.ok(file.includes('export const LENDER_OVERRIDES = {};') && file.includes('export const LENDER_PAUSED = [];'),
+    'src/lender-overrides.generated.js мора да остане празен во репото (го полни build-от на Vercel)');
+  assert.ok(!/@[a-z0-9-]+\.[a-z]/i.test(file), 'е-пошта во генерираниот фајл');
 });
 
 console.log('Функцијата: надвор од продукција и исклучено');
