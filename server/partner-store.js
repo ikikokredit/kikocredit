@@ -42,7 +42,8 @@ export function partnerStore(prefix = '') {
           lock_level         INTEGER NOT NULL DEFAULT 0,
           locked_until       TIMESTAMPTZ,
           requests_paused_at TIMESTAMPTZ,
-          pause_changed_at   TIMESTAMPTZ
+          pause_changed_at   TIMESTAMPTZ,
+          notified_at        TIMESTAMPTZ
         );
         CREATE TABLE IF NOT EXISTS ${S} (
           token_hash     TEXT PRIMARY KEY,
@@ -147,6 +148,15 @@ export function partnerStore(prefix = '') {
         WHERE a.institution_id = $1 AND (old.requests_paused_at IS NOT NULL) <> $2::boolean
         RETURNING old.pause_changed_at AS previous_change`, [institutionId, Boolean(paused)]));
     return { changed: Boolean(row), previousChange: row?.previous_change || null };
+  }
+
+  // Известување до сопственикот дека давателот внел услови: најмногу едно на `hours` часа по давател.
+  // Враќа true ако сега смее да се испрати (и веднаш го запишува времето).
+  async function claimNotification(db, institutionId, hours = 1) {
+    const r = await db.query(
+      `UPDATE ${A} SET notified_at = now()
+        WHERE institution_id = $1 AND (notified_at IS NULL OR notified_at < now() - ($2 || ' hours')::interval)`, [institutionId, String(hours)]);
+    return r.rowCount > 0;
   }
 
   // ── сесии ──
@@ -270,7 +280,7 @@ export function partnerStore(prefix = '') {
 
   const store = {
     prefix, ensureTables,
-    accountByUsername, accountById, listAccounts, upsertAccount, setDisabled, loginFailed, loginOk, setPassword, acceptRules, setUsername, setRequestsPaused,
+    accountByUsername, accountById, listAccounts, upsertAccount, setDisabled, loginFailed, loginOk, setPassword, acceptRules, setUsername, setRequestsPaused, claimNotification,
     createSession, sessionAccount, deleteSession, deleteSessions,
     pendingChange, lastDecision, approvedFor, submitChange, withdrawPending, listPending, pendingById, listDecided, decideChange, revokeApproved,
     lenderStates, lenderState, lenderStats,

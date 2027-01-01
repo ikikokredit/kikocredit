@@ -26,9 +26,9 @@
 //    REQUESTS_TEST_TO                   – (само за преглед на PR) адреса на која оди пробната порака
 // ============================================================================
 
-import nodemailer from 'nodemailer';
 import { randomBytes } from 'node:crypto';
 import { getPool, isAuthorized, readBody } from '../server/db.js';
+import { defaultSendMail, smtpConfigured } from '../server/mail.js';
 import { partnerStore } from '../server/partner-store.js';
 import { financialInstitutions, baseInstitutions, SVT_LEGAL_MAX } from '../src/institutions.js';
 import { applyLenderOverrides } from '../src/overrides.js';
@@ -156,22 +156,6 @@ export function buildMail({ inst, fullName, phone, amount, monthlyPayment, month
   return { subject, text };
 }
 
-let transport = null;
-function defaultSendMail(message) {
-  if (!transport) {
-    const port = Number(process.env.SMTP_PORT) || 587;
-    transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure: port === 465,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-      // Без запис на содржината: nodemailer не печати ништо ако `logger` не е вклучен.
-      connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12000,
-    });
-  }
-  return transport.sendMail(message);
-}
-
 const sameOrigin = (req) => {
   const origin = req.headers.origin;
   if (!origin) return true;                       // барање без Origin (на пр. стар прелистувач)
@@ -260,7 +244,7 @@ export function createHandler(deps = {}) {
     // ── Проба (сè освен продукција): до давателот не оди ништо и ништо не се запишува. ──
     if (mode === 'test') {
       const testTo = env.REQUESTS_TEST_TO;
-      const smtp = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS && env.MAIL_FROM);
+      const smtp = smtpConfigured(env);
       if (testTo && smtp) {
         try {
           const { subject, text } = buildMail({ inst, fullName, phone, amount, monthlyPayment, months, requestNo, test: true });

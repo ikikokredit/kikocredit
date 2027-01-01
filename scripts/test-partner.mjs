@@ -60,8 +60,10 @@ const hooks = [];
 const fetchHook = async (u) => { hooks.push(u); return { ok: true }; };
 const TEST_ENV = { ADMIN_PASSWORD: ADMIN };                                   // преглед / локално → табели test_…
 const PROD_ENV = { VERCEL_ENV: 'production', ADMIN_PASSWORD: ADMIN, DEPLOY_HOOK_URL: 'https://hook.example/deploy' };
-const handler = createHandler({ getDb: () => db, env: TEST_ENV, fetch: fetchHook });
-const prod = createHandler({ getDb: () => db, env: PROD_ENV, fetch: fetchHook });
+const notices = [];                                                           // пораки до сопственикот
+const sendNotice = async (m) => { notices.push(m); };
+const handler = createHandler({ getDb: () => db, env: TEST_ENV, fetch: fetchHook, sendMail: sendNotice });
+const prod = createHandler({ getDb: () => db, env: PROD_ENV, fetch: fetchHook, sendMail: sendNotice });
 const b64 = (s) => 'b64:' + Buffer.from(s, 'utf8').toString('base64');
 const call = async (body, token, h = handler) => {
   const res = fakeRes();
@@ -474,6 +476,35 @@ await test('одобрена адреса на давателот важи ве�
   assert.ok(sent.at(-1).text.includes('пристапот за даватели'));
   assert.equal(Number((await db.query('SELECT svt FROM lead_requests ORDER BY id DESC LIMIT 1')).rows[0].svt), 39.9);
   assert.equal((await sendRequest(A.id, 260000, 20000)).statusCode, 400);                             // над неговиот највисок износ
+});
+await test('известување до сопственикот кога давател ќе внесе услови (само со поставена е-пошта)', async () => {
+  assert.equal(notices.length, 0);                                                                    // досега никаде немаше SMTP
+  const SMTP = { SMTP_HOST: 'h', SMTP_USER: 'u', SMTP_PASS: 'p', MAIL_FROM: 'baranja@mg.kikocredit.com' };
+  const withMail = createHandler({ getDb: () => db, env: { ...PROD_ENV, ...SMTP }, fetch: fetchHook, sendMail: sendNotice });
+  const r = await call({ action: 'submit', values: { ...good, svt: 38.5, leadEmail: 'tajna.adresa@solidus.mk' } }, prodToken, withMail);
+  assert.equal(r.statusCode, 201); assert.equal(notices.length, 1);
+  const m = notices[0];
+  assert.equal(m.to, 'kontakt@kikocredit.com'); assert.equal(m.from, 'KikoCredit <baranja@mg.kikocredit.com>');
+  assert.ok(m.subject.includes(A.name) && m.text.includes('https://kikocredit.com/#admin'));
+  assert.ok(!JSON.stringify(m).includes('tajna.adresa') && !JSON.stringify(m).includes('38'));        // без адресата и без бројките
+  await call({ action: 'submit', values: { ...good, svt: 38.6 } }, prodToken, withMail);              // втора промена во истиот час
+  assert.equal(notices.length, 1);
+  await db.query(`UPDATE lender_accounts SET notified_at = now() - interval '2 hours' WHERE institution_id = $1`, [A.id]);
+  const failing = createHandler({ getDb: () => db, env: { ...PROD_ENV, ...SMTP }, fetch: fetchHook, sendMail: async () => { throw Object.assign(new Error('smtp'), { code: 'ECONNECTION' }); } });
+  const f = await quiet(() => call({ action: 'submit', values: { ...good, svt: 38.7 } }, prodToken, failing));
+  assert.equal(f.statusCode, 201);                                                                    // внесот успева и кога пораката не оди
+  // надвор од продукција: само на пробната адреса, ако е поставена
+  assert.equal((await call({ action: 'submit', values: good }, prodToken, prod)).body.withdrawn, true);   // исто како одобрените → промената се повлекува
+  assert.equal((await admin({ action: 'admin-list' }, withMail)).body.notifications, true);
+  assert.equal((await admin({ action: 'admin-list' }, prod)).body.notifications, false);
+  const preview = createHandler({ getDb: () => db, env: { ...TEST_ENV, ...SMTP, REQUESTS_TEST_TO: 'proba@example.com' }, fetch: fetchHook, sendMail: sendNotice });
+  const c = await admin({ action: 'admin-create', institutionId: 6 }, preview);
+  const t6 = (await call({ action: 'login', username: c.body.username, password: c.body.password }, null, preview)).body.token;
+  await call({ action: 'change-password', currentPassword: c.body.password, newPassword: 'Peta-Lozinka-2027', acceptRules: true }, t6, preview);
+  const six = baseInstitutions.find((i) => i.id === 6);
+  await call({ action: 'submit', values: { ...profileOf(six), maxAmount: six.maxAmount - 10000 } }, t6, preview);
+  assert.equal(notices.length, 2); assert.equal(notices[1].to, 'proba@example.com'); assert.ok(notices[1].subject.startsWith('[ПРОБА]'));
+  await db.query('DELETE FROM test_lender_changes WHERE institution_id = 6'); await db.query('DELETE FROM test_lender_accounts WHERE institution_id = 6');
 });
 await test('запрени барања: до давателот не оди ништо; пуштени: пак оди', async () => {
   const before = sent.length;

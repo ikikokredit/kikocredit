@@ -32,14 +32,19 @@
 //   - Одобрените услови стигнуваат на сајтот при следниот build (scripts/lender-overrides.mjs); ако
 //     е поставена `DEPLOY_HOOK_URL`, одобрувањето веднаш бара нов build. Испраќањето на барањата
 //     (api/apply.js) состојбата ја чита од базата, па адресата и запирањето важат веднаш.
+//   - Кога давател ќе испрати услови на одобрување, сопственикот добива кратка порака на
+//     kontakt@ (само ако е поставена е-поштата, SMTP_*; најмногу една на час по давател). Во
+//     пораката нема податоци за клиенти ни адресата што ја внел давателот.
 //   - Надвор од продукција сè оди во табели со префикс `test_` (server/partner-store.js).
 //   - Тука нема податоци за клиенти.
 // ============================================================================
 
 import { getPool, isAuthorized, readBody } from '../server/db.js';
+import { defaultSendMail, smtpConfigured } from '../server/mail.js';
 import { partnerStore, tablePrefix } from '../server/partner-store.js';
 import { hashPassword, verifyPassword, failDelay, randomPassword, randomSuffix, newToken, tokenHash } from '../server/passwords.js';
 import { baseInstitutions, SVT_LEGAL_MAX } from '../src/institutions.js';
+import { CONTACT } from '../src/contact.js';
 import {
   ADMIN_PASSWORD_MIN, FIRST_PASSWORD_DAYS, PARTNER_RULES, PARTNER_RULES_VERSION,
   checkNewPassword, checkUsername, cleanUsername, emailMatchesWebsite, profileOf, sameProfile, validateProfile,
@@ -49,6 +54,7 @@ import { requestsMode } from '../src/requests.js';
 const GENERIC_LOGIN_ERROR = 'Погрешно корисничко име или лозинка.';
 const PAUSE_DEPLOY_HOURS = 6;
 const PASSWORD_MAX = 200;      // подолг внес не се ни проверува
+const NOTIFY_HOURS = 1;
 const bearer = (req) => { const h = req.headers['authorization'] || ''; return h.startsWith('Bearer ') ? h.slice(7).trim() : ''; };
 const minutesLeft = (until) => Math.max(1, Math.ceil((new Date(until).getTime() - Date.now()) / 60000));
 const note500 = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 500) || null;
@@ -59,6 +65,7 @@ export function createHandler(deps = {}) {
   // Давателите се земаат од ОСНОВНИТЕ податоци во репото; условите што важат се пресметуваат од базата.
   const institutions = deps.institutions || baseInstitutions;
   const fetchImpl = deps.fetch || globalThis.fetch;
+  const sendMail = deps.sendMail || defaultSendMail;
   const store = partnerStore(tablePrefix(env));
   const test = store.prefix !== '';
   const instById = (id) => institutions.find((i) => i.id === Number(id) && i.active) || null;
@@ -75,6 +82,33 @@ export function createHandler(deps = {}) {
       const r = await fetchImpl(env.DEPLOY_HOOK_URL, { method: 'POST' });
       return r.ok ? 'started' : 'failed';
     } catch { return 'failed'; }
+  };
+
+  // Порака до сопственикот дека давател внел услови што чекаат одобрување. Во продукција оди на
+  // kontakt@ (CONTACT.email); надвор од продукција само на REQUESTS_TEST_TO, ако е поставена.
+  // Неуспешно известување никогаш не го расипува внесот на давателот.
+  const notifyAddress = () => (!smtpConfigured(env) ? null : requestsMode(env) === 'live' ? CONTACT.email : env.REQUESTS_TEST_TO || null);
+  const notifyOwner = async (db, inst) => {
+    const to = notifyAddress();
+    if (!to) return 'none';
+    try {
+      if (!(await store.claimNotification(db, inst.id, NOTIFY_HOURS))) return 'none';
+      await sendMail({
+        from: `KikoCredit <${env.MAIL_FROM}>`, to,
+        subject: `${test ? '[ПРОБА] ' : ''}KikoCredit: ${inst.name} внесе услови што чекаат одобрување`,
+        text: [
+          `${inst.name} испрати промена на условите преку пристапот за даватели.`,
+          '',
+          'Отвори ја статистиката и одобри ја или одбиј ја: https://kikocredit.com/#admin (дел „Пристап за даватели“).',
+          'Додека не ја одобриш, на сајтот важат претходните услови.',
+        ].join('\n'),
+        headers: { 'X-Mailgun-Track': 'no' },
+      });
+      return 'sent';
+    } catch (err) {
+      console.error('partner: известувањето до сопственикот не е испратено:', err?.code || err?.responseCode || 'unknown');
+      return 'failed';
+    }
   };
 
   // Корисничко име што го создаваме ние: адресата на давателот + случаен додаток (на пр. solidus-k7m2).
@@ -143,6 +177,7 @@ export function createHandler(deps = {}) {
             ok: true, test,
             deployHook: Boolean(env.DEPLOY_HOOK_URL),
             requestsMode: requestsMode(env),
+            notifications: Boolean(notifyAddress()),   // дали стигнува порака кога давател ќе внесе услови
             lenders: institutions.filter((i) => i.active).map((i) => ({
               id: i.id, name: i.name, type: i.type, slug: i.slug,
               ownTerms: states.overrides[i.id]?.approvedAt || null,
@@ -321,6 +356,7 @@ export function createHandler(deps = {}) {
         }
         if (pending && sameProfile(value, pending.proposed)) return res.status(400).json({ ok: false, error: 'Истата промена веќе чека одобрување.' });
         const row = await store.submitChange(db, inst.id, value, current);
+        await notifyOwner(db, inst);
         return res.status(201).json({ ok: true, id: row.id, submittedAt: row.submitted_at });
       }
 
