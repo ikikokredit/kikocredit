@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": [
+    "fra1"
+  ],
   "redirects": [
     { "source": "/krediti/smartkredit", "destination": "/krediti/finansiski-drustva/", "permanent": true },
     { "source": "/krediti/smartkredit/", "destination": "/krediti/finansiski-drustva/", "permanent": true }
