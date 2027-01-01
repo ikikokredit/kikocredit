@@ -124,8 +124,48 @@ await test('насловот нема лични податоци, телото 
   assert.ok(subject.includes('KK-TEST22'));
   assert.ok(text.includes('Име и презиме: Марија Петровска'));
   assert.ok(text.includes('Телефон: 070123456'));
-  assert.ok(text.includes(consentText(lender.name)));
   assert.ok(text.includes('01.01.2027, 12:30'));
+});
+await test('брендирана порака: лого во самата порака, податоците на врвот, без текстот на согласноста', () => {
+  const v = validateApplication(good()).value;
+  const { text, html, attachments } = buildMail({ ...v, requestNo: 'KK-TEST22', when: new Date('2027-01-01T11:30:00Z') });
+  // логото е прилог во пораката (cid), ништо не се вчитува од интернет
+  assert.equal(attachments.length, 1);
+  assert.equal(attachments[0].contentType, 'image/png');
+  assert.equal(attachments[0].contentDisposition, 'inline');
+  assert.ok(attachments[0].content.subarray(1, 4).toString() === 'PNG' && attachments[0].content.length < 40_000);
+  assert.ok(html.includes(`src="cid:${attachments[0].cid}"`));
+  assert.ok(!/<img[^>]+src="https?:/.test(html) && !/<script|<link|<iframe/i.test(html));
+  // податоците за клиентот се пред сè друго
+  assert.ok(html.includes('Марија Петровска') && html.includes('href="tel:070123456"'));
+  assert.ok(html.indexOf('Марија Петровска') < html.indexOf('Износ'));
+  assert.ok(html.includes(lender.name) && html.includes('KK-TEST22') && html.includes('01.01.2027,&nbsp;12:30'));
+  // одлука на сопственикот (01.01.2027): без текстот на согласноста и без објасненија
+  for (const body of [text, html]) {
+    assert.ok(!body.includes(consentText(lender.name)));
+    assert.ok(!body.includes('Пресметката е информативна'));
+    // што останува на дното: кој ја праќа, како да се откажат, политика за приватност
+    assert.ok(body.includes('се согласи да го контактирате за ова барање'));
+    assert.ok(body.includes('Не сакате вакви барања') && body.includes('kontakt@kikocredit.com'));
+    assert.ok(body.includes('https://kikocredit.com/privatnost/'));
+  }
+});
+await test('брендирана порака: она што го внел клиентот не може да стане HTML', () => {
+  const v = validateApplication(good()).value;
+  const { html } = buildMail({ ...v, fullName: '<b>Марија</b> & "Ко" <img src=x onerror=1>', phone: '070"><i>1', requestNo: 'KK-TEST23' });
+  assert.ok(html.includes('&lt;b&gt;Марија&lt;/b&gt; &amp; &quot;Ко&quot; &lt;img src=x onerror=1&gt;'));
+  assert.ok(!html.includes('<b>Марија') && !html.includes('<img src=x') && !html.includes('<i>1'));
+  assert.equal((html.match(/<img\b/g) || []).length, 1);   // само логото
+});
+await test('брендирана порака: давател со свои услови се упатува на пристапот за даватели', () => {
+  const v = validateApplication(good()).value;
+  const { text, html } = buildMail({ ...v, inst: { ...v.inst, lenderEntered: '2027-01-15' }, requestNo: 'KK-TEST24' });
+  assert.ok(text.includes('пристапот за даватели (https://kikocredit.com/#partner)'));
+  assert.ok(html.includes('<a href="https://kikocredit.com/#partner"') && html.includes('пристапот за даватели</a>'));
+  for (const body of [text, html]) {
+    assert.ok(!body.includes('Не сакате вакви барања'));
+    assert.ok(body.includes('kontakt@kikocredit.com') && body.includes('https://kikocredit.com/privatnost/'));
+  }
 });
 
 console.log('Функцијата: во живо');
@@ -139,6 +179,9 @@ await test('успешно: една порака до давателот, во 
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, lender.leadEmail);                       // адресата е од серверот, не од барањето
   assert.equal(sent[0].from, 'KikoCredit <baranja@mg.kikocredit.com>');
+  assert.ok(sent[0].text.includes('Марија Петровска') && sent[0].html.includes('Марија Петровска'));
+  assert.equal(sent[0].attachments.length, 1);                      // логото
+  assert.ok(!sent[0].subject.includes('Марија') && !sent[0].subject.includes('070'));
   const stored = JSON.stringify(db.calls.map((c) => c.params));
   assert.ok(!stored.includes('Марија') && !stored.includes('Петровска') && !stored.includes('070123456') && !stored.includes('070 123 456'));
   assert.ok(db.calls.some((c) => /UPDATE lead_requests SET status = 'sent'/.test(c.sql)));
